@@ -1,0 +1,229 @@
+<?php
+/**
+ * CSS / JS file minification.
+ *
+ * Uses the battle-tested matthiasmullie/minify library. Every file is
+ * processed independently (no combining - that is the riskiest optimization
+ * and brings little benefit on HTTP/2). If anything looks wrong, the original
+ * file is used.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class GSSO_Minifier {
+
+	const FAIL_OPTION = 'gsso_minify_failures';
+
+	private static $loaded = null;
+
+	/** Load the bundled library only when needed, and never clash with another copy. */
+	private static function load() {
+		if ( null !== self::$loaded ) {
+			return self::$loaded;
+		}
+		try {
+			$base = GSSO_DIR . 'vendor/';
+			$map  = array(
+				'MatthiasMullie\\PathConverter\\ConverterInterface' => 'path-converter/src/ConverterInterface.php',
+				'MatthiasMullie\\PathConverter\\Converter'          => 'path-converter/src/Converter.php',
+				'MatthiasMullie\\PathConverter\\NoConverter'        => 'path-converter/src/NoConverter.php',
+				'MatthiasMullie\\Minify\\Exception'                 => 'minify/src/Exception.php',
+				'MatthiasMullie\\Minify\\Exceptions\\BasicException' => 'minify/src/Exceptions/BasicException.php',
+				'MatthiasMullie\\Minify\\Exceptions\\FileImportException' => 'minify/src/Exceptions/FileImportException.php',
+				'MatthiasMullie\\Minify\\Exceptions\\IOException'   => 'minify/src/Exceptions/IOException.php',
+				'MatthiasMullie\\Minify\\Exceptions\\PatternMatchException' => 'minify/src/Exceptions/PatternMatchException.php',
+				'MatthiasMullie\\Minify\\Minify'                    => 'minify/src/Minify.php',
+				'MatthiasMullie\\Minify\\CSS'                       => 'minify/src/CSS.php',
+				'MatthiasMullie\\Minify\\JS'                        => 'minify/src/JS.php',
+			);
+			foreach ( $map as $class => $file ) {
+				if ( ! class_exists( $class, false ) && ! interface_exists( $class, false ) && file_exists( $base . $file ) ) {
+					require_once $base . $file;
+				}
+			}
+			self::$loaded = class_exists( 'MatthiasMullie\\Minify\\CSS' ) && class_exists( 'MatthiasMullie\\Minify\\JS' );
+		} catch ( \Throwable $e ) {
+			GSSO_Logger::error( 'Minify library could not load: ' . $e->getMessage() );
+			self::$loaded = false;
+		}
+		return self::$loaded;
+	}
+
+	/**
+	 * Map a URL to a local file inside the WordPress install.
+	 * Returns '' for external, missing or suspicious files.
+	 */
+	public static function local_path( $url ) {
+		$url = html_entity_decode( (string) $url );
+		if ( 0 === strpos( $url, '//' ) ) {
+			$url = ( is_ssl() ? 'https:' : 'http:' ) . $url;
+		}
+		$url_host  = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		$site_host = strtolower( (string) wp_parse_url( site_url(), PHP_URL_HOST ) );
+		$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+
+		if ( '' !== $url_host && $url_host !== $site_host && $url_host !== $home_host ) {
+			return ''; // External / CDN file.
+		}
+
+		$path      = rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$site_path = (string) wp_parse_url( site_url(), PHP_URL_PATH );
+		if ( '' !== $site_path && 0 === strpos( $path, $site_path ) ) {
+			$path = substr( $path, strlen( $site_path ) );
+		}
+
+		$candidates = array( ABSPATH . ltrim( $path, '/' ) );
+		// wp-content may live outside ABSPATH.
+		$content_path = (string) wp_parse_url( content_url(), PHP_URL_PATH );
+		if ( $content_path && 0 === strpos( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ), $content_path ) ) {
+			$candidates[] = WP_CONTENT_DIR . substr( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ), strlen( $content_path ) );
+		}
+
+		foreach ( $candidates as $candidate ) {
+			$real = realpath( $candidate );
+			if ( ! $real || ! is_file( $real ) ) {
+				continue;
+			}
+			$roots = array_filter( array( realpath( ABSPATH ), realpath( WP_CONTENT_DIR ) ) );
+			foreach ( $roots as $root ) {
+				if ( 0 === strpos( $real, $root . DIRECTORY_SEPARATOR ) ) {
+					return $real;
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Return the URL of a minified copy of $url, or '' to keep the original.
+	 *
+	 * @param string $url  Original asset URL.
+	 * @param string $type 'css' or 'js'.
+	 */
+	public static function minified_url( $url, $type ) {
+		$file = self::local_path( $url );
+		if ( ! $file ) {
+			return '';
+		}
+		$ext = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
+		if ( $ext !== $type || preg_match( '/[.\-]min\.(css|js)$/i', $file ) ) {
+			return ''; // Wrong type, or already minified - nothing to gain.
+		}
+		$size = (int) @filesize( $file );
+		// Theme stylesheets can be large (1-2 MB); scripts that big are usually bundles best left alone.
+		if ( $size < 1 || $size > ( 'css' === $type ? 3145728 : 1048576 ) ) {
+			return '';
+		}
+
+		$swap     = 'css' === $type && GSSO_Settings::get( 'font_display_swap' ) ? '|fd' : '';
+		$key      = md5( $file . '|' . filemtime( $file ) . '|' . $size . '|' . GSSO_VERSION . $swap );
+		$failures = get_option( self::FAIL_OPTION, array() );
+		if ( isset( $failures[ $key ] ) ) {
+			return '';
+		}
+
+		$name   = sanitize_file_name( pathinfo( $file, PATHINFO_FILENAME ) );
+		$name   = substr( $name, 0, 40 ) . '-' . substr( $key, 0, 12 ) . '.' . $type;
+		$target = GSSO_CACHE_DIR . '/assets/' . $type . '/' . $name;
+		$public = GSSO_CACHE_URL . '/assets/' . $type . '/' . $name;
+
+		if ( is_file( $target ) ) {
+			// Mark as in use so daily pruning never removes a file a cached page needs.
+			if ( time() - (int) @filemtime( $target ) > DAY_IN_SECONDS ) {
+				@touch( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- Own minified file in wp-content/cache/gsso; marks it as in use.
+			}
+			return $public;
+		}
+
+		$output = self::minify_file( $file, $target, $type );
+		if ( '' === $output ) {
+			$failures         = is_array( $failures ) ? $failures : array();
+			$failures[ $key ] = time();
+			update_option( self::FAIL_OPTION, array_slice( $failures, -500, null, true ), false );
+			return '';
+		}
+
+		return GSSO_Filesystem::write( $target, $output ) ? $public : '';
+	}
+
+	/** @return string minified code, or '' on failure / suspicious output. */
+	private static function minify_file( $file, $target, $type ) {
+		if ( ! self::load() ) {
+			return '';
+		}
+		$original = (string) file_get_contents( $file );
+		try {
+			if ( 'css' === $type ) {
+				$minifier = new \MatthiasMullie\Minify\CSS();
+				$minifier->setMaxImportSize( 0 );      // Never inline images as data URIs.
+				$minifier->setImportExtensions( array() );
+				$minifier->add( $file );
+				// Passing the target path makes relative url() references get rewritten correctly.
+				GSSO_Filesystem::mkdir( dirname( $target ) );
+				$out = $minifier->minify( $target );
+				wp_delete_file( $target ); // minify() writes the file; we write it ourselves atomically.
+			} else {
+				$minifier = new \MatthiasMullie\Minify\JS();
+				$minifier->add( $original );
+				$out = $minifier->minify();
+			}
+		} catch ( \Throwable $e ) {
+			GSSO_Logger::error( sprintf( 'Minify failed for %s: %s', basename( $file ), $e->getMessage() ) );
+			return '';
+		}
+
+		$out = trim( (string) $out );
+
+		// Sanity checks: empty output, or an implausibly large reduction, means
+		// something went wrong. Keep the original.
+		if ( '' === $out ) {
+			return '';
+		}
+		if ( strlen( $original ) > 2048 && strlen( $out ) < strlen( $original ) * 0.15 ) {
+			GSSO_Logger::error( sprintf( 'Minified %s looked wrong (too small), original kept.', basename( $file ) ) );
+			return '';
+		}
+		if ( 'css' === $type && substr_count( $out, '{' ) !== substr_count( $out, '}' ) ) {
+			GSSO_Logger::error( sprintf( 'Minified %s had unbalanced braces, original kept.', basename( $file ) ) );
+			return '';
+		}
+
+		if ( 'css' === $type && GSSO_Settings::get( 'font_display_swap' ) ) {
+			$out = self::font_display_swap( $out );
+		}
+
+		if ( 'js' === $type ) {
+			// Guarantee statement termination and preserve the source for debugging.
+			$out = "/* GSSO minified: " . basename( $file ) . " */\n" . $out . "\n;";
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Add font-display:swap to @font-face rules that don't set font-display,
+	 * so text and icons don't stay invisible while fonts download.
+	 */
+	public static function font_display_swap( $css ) {
+		if ( false === stripos( $css, '@font-face' ) ) {
+			return $css;
+		}
+		$out = preg_replace_callback(
+			'/@font-face\s*\{([^{}]*)\}/i',
+			function ( $m ) {
+				if ( false !== stripos( $m[1], 'font-display' ) ) {
+					return $m[0];
+				}
+				$body = rtrim( $m[1] );
+				$sep  = ( '' === $body || ';' === substr( $body, -1 ) ) ? '' : ';';
+				return '@font-face{' . $body . $sep . 'font-display:swap}';
+			},
+			$css
+		);
+		return is_string( $out ) ? $out : $css;
+	}
+
+	public static function clear_failures() {
+		delete_option( self::FAIL_OPTION );
+	}
+}
