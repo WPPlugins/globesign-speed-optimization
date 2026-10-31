@@ -34,6 +34,16 @@ class GSSO_Logger {
 		self::log( $message, 'error' );
 	}
 
+	/** Log a warning at most once a day per key, so a recurring problem can't flood the log. */
+	public static function notice_once( $key, $message ) {
+		$key = 'gsso_logged_' . md5( $key );
+		if ( get_transient( $key ) ) {
+			return;
+		}
+		set_transient( $key, 1, DAY_IN_SECONDS );
+		self::log( $message, 'error' );
+	}
+
 	public static function entries() {
 		$log = get_option( self::OPTION, array() );
 		return is_array( $log ) ? array_reverse( $log ) : array();

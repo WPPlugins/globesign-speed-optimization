@@ -78,6 +78,17 @@ class GSSO_Plugin {
 			}
 		}
 
+		if ( ! $this->optimize && ! GSSO_Page_Cache::is_cacheable() ) {
+			return;
+		}
+
+		if ( GSSO_Request::buffer_level() ) {
+			// Our own page buffer is open; process it at shutdown, before WordPress flushes all buffers (priority 1).
+			add_action( 'shutdown', array( $this, 'finish_output' ), 0 );
+			return;
+		}
+
+		// Fallback: WordPress core's template enhancement buffer.
 		if ( $this->optimize ) {
 			// Late priority: optimize the markup after other enhancement filters have run.
 			add_filter( 'wp_template_enhancement_output_buffer', array( $this, 'optimize_html' ), 100 );
@@ -86,6 +97,51 @@ class GSSO_Plugin {
 			// Fires with the final HTML just before core flushes its buffer.
 			add_action( 'wp_finalized_template_enhancement_output_buffer', array( $this, 'store_html' ), 100 );
 		}
+	}
+
+	/**
+	 * Close the page buffer: flush any buffers other plugins opened on top of
+	 * it into it, take the finished page, optimize and cache it, and send it.
+	 */
+	public function finish_output() {
+		$level = GSSO_Request::buffer_level();
+		if ( ! $level ) {
+			return;
+		}
+		$status = ob_get_status( true );
+		if ( ob_get_level() < $level || ! isset( $status[ $level - 1 ]['name'] ) || 'GSSO_Request::buffer_handler' !== $status[ $level - 1 ]['name'] ) {
+			GSSO_Request::buffer_closed();
+			GSSO_Logger::notice_once( 'buffer-lost', 'Another plugin closed the page output buffer early, so a page could not be optimized or cached.' );
+			return;
+		}
+		while ( ob_get_level() > $level ) {
+			$top = ob_get_status();
+			if ( empty( $top['flags'] ) || ! ( $top['flags'] & PHP_OUTPUT_HANDLER_REMOVABLE ) || ! ob_end_flush() ) {
+				return; // A buffer above ours can't be closed; let WordPress flush everything normally.
+			}
+		}
+		$html = (string) ob_get_contents();
+		ob_end_clean();
+		GSSO_Request::buffer_closed();
+
+		if ( $this->is_html_response() ) {
+			if ( $this->optimize ) {
+				$html = $this->optimize_html( $html );
+			}
+			if ( GSSO_Page_Cache::is_cacheable() ) {
+				$this->store_html( $html );
+			}
+		}
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The site's own page, already rendered by WordPress.
+	}
+
+	private function is_html_response() {
+		foreach ( headers_list() as $header ) {
+			if ( 0 === stripos( $header, 'content-type:' ) ) {
+				return false !== stripos( $header, 'text/html' ) || false !== stripos( $header, 'application/xhtml+xml' );
+			}
+		}
+		return true;
 	}
 
 	/**

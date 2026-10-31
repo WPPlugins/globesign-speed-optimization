@@ -16,9 +16,10 @@ if ( ! class_exists( 'GSSO_Request' ) ) :
  * This file runs inside advanced-cache.php, before WordPress (and functions such
  * as wp_unslash(), sanitize_text_field(), wp_parse_url() or WP_Filesystem) is
  * loaded. Server values are only compared against admin-defined patterns or
- * hashed into cache paths (see path_dir()), never output or stored.
+ * hashed into cache paths (see path_dir()), never output or stored. The only
+ * query parameter read is the preloader's own cache-busting flag (no form data).
  */
-// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.WP.AlternativeFunctions.parse_url_parse_url, WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.WP.AlternativeFunctions.parse_url_parse_url, WordPress.WP.AlternativeFunctions.file_system_operations_readfile
 
 class GSSO_Request {
 
@@ -27,6 +28,74 @@ class GSSO_Request {
 
 	/** @var string Reason the request was not cached (for debugging headers). */
 	public $bypass_reason = '';
+
+	/** @var int Output buffer level of the page buffer, 0 when not started. */
+	private static $buffer_level = 0;
+
+	/** Query parameter the preloader adds so server caches in front of WordPress pass the request through. */
+	const PRELOAD_PARAM = 'gsso_preload';
+
+	/**
+	 * Start the page output buffer as early as possible (from advanced-cache.php,
+	 * or when the plugin loads), so it sits below every other plugin's buffer.
+	 * A plugin that opens and closes its own buffers out of order then can't
+	 * close ours by mistake. GSSO_Plugin::finish_output() closes it at shutdown.
+	 */
+	public static function start_buffer() {
+		if ( self::$buffer_level ) {
+			return true;
+		}
+		if ( 'cli' === PHP_SAPI || 'phpdbg' === PHP_SAPI || ( defined( 'GSSO_NO_BUFFER' ) && GSSO_NO_BUFFER ) ) {
+			return false;
+		}
+		if ( ( defined( 'DOING_AJAX' ) && DOING_AJAX ) || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'WP_CLI' ) && WP_CLI ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) || ( defined( 'WP_ADMIN' ) && WP_ADMIN ) ) {
+			return false;
+		}
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET';
+		if ( 'GET' !== $method && 'HEAD' !== $method ) {
+			return false;
+		}
+		$path = (string) parse_url( isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH );
+		if ( preg_match( '#(/wp-admin|/wp-login\.php|/wp-json|/xmlrpc\.php|/wp-cron\.php|/wp-content/|/wp-includes/|\.php$|/feed/?$|/robots\.txt$|\.xml$|\.xsl$|\.txt$)#i', $path ) ) {
+			return false;
+		}
+		// Not flushable: the whole document is needed to optimize and cache it (same as WordPress core's template buffer).
+		if ( ob_start( array( __CLASS__, 'buffer_handler' ), 0, PHP_OUTPUT_HANDLER_STDFLAGS ^ PHP_OUTPUT_HANDLER_FLUSHABLE ) ) {
+			self::$buffer_level = ob_get_level();
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Remove the preloader's cache-busting parameter so WordPress (and every
+	 * plugin) sees the page's normal address and the cached copy has no trace of it.
+	 */
+	public static function strip_preload_param() {
+		if ( ! isset( $_GET[ self::PRELOAD_PARAM ] ) ) {
+			return;
+		}
+		unset( $_GET[ self::PRELOAD_PARAM ], $_REQUEST[ self::PRELOAD_PARAM ] );
+		foreach ( array( 'REQUEST_URI', 'QUERY_STRING' ) as $key ) {
+			if ( isset( $_SERVER[ $key ] ) ) {
+				$value            = preg_replace( '/(^|[?&])' . self::PRELOAD_PARAM . '=[^&]*&?/', '$1', (string) $_SERVER[ $key ] );
+				$_SERVER[ $key ] = rtrim( (string) $value, '?&' );
+			}
+		}
+	}
+
+	/** Pass-through handler; the real work happens in GSSO_Plugin::finish_output(). */
+	public static function buffer_handler( $buffer ) {
+		return $buffer;
+	}
+
+	public static function buffer_level() {
+		return self::$buffer_level;
+	}
+
+	public static function buffer_closed() {
+		self::$buffer_level = 0;
+	}
 
 	public function __construct( array $config ) {
 		$this->config = array_merge(
@@ -91,7 +160,8 @@ class GSSO_Request {
 		$query = (string) parse_url( $uri, PHP_URL_QUERY );
 		if ( '' !== $query ) {
 			parse_str( $query, $params );
-			$ignored = array_map( 'strtolower', (array) $this->config['ignore_params'] );
+			$ignored   = array_map( 'strtolower', (array) $this->config['ignore_params'] );
+			$ignored[] = self::PRELOAD_PARAM;
 			foreach ( array_keys( $params ) as $param ) {
 				if ( ! in_array( strtolower( (string) $param ), $ignored, true ) ) {
 					return $this->bypass( 'query' );

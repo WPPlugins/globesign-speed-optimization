@@ -226,6 +226,7 @@
 					var el = wrap.querySelector('[data-stat="' + k + '"]');
 					if (el) { el.textContent = res.data.stats[k]; }
 				});
+				if (res.data.stats && res.data.stats.queue !== undefined) { setQueue(res.data.stats.queue); }
 			}).catch(function () {
 				form.submit(); // Fall back to the classic request.
 			}).then(function () {
@@ -281,6 +282,40 @@
 			}
 		});
 	}
+
+	/* ---------- Preload: keep it moving while the dashboard is open ---------- */
+	var preloadBox = wrap.querySelector('.gsso-preload-status');
+	var preloadBusy = false;
+	function setQueue(n) {
+		n = parseInt(n, 10) || 0;
+		if (!preloadBox) { return; }
+		preloadBox.setAttribute('data-remaining', n);
+		preloadBox.hidden = n < 1;
+		var el = preloadBox.querySelector('[data-stat="queue"]');
+		if (el) { el.textContent = n.toLocaleString(); }
+		if (n > 0) { setTimeout(preloadTick, 1500); }
+	}
+	function preloadTick() {
+		if (preloadBusy || !preloadBox || !cfg.ajax || document.hidden || activeTab !== 'dashboard') {
+			if (preloadBox && parseInt(preloadBox.getAttribute('data-remaining'), 10) > 0) { setTimeout(preloadTick, 5000); }
+			return;
+		}
+		if (!(parseInt(preloadBox.getAttribute('data-remaining'), 10) > 0)) { return; }
+		preloadBusy = true;
+		var data = new FormData();
+		data.append('action', 'gsso_preload_tick');
+		data.append('nonce', cfg.nonce);
+		post(data).then(function (res) {
+			preloadBusy = false;
+			if (!res || !res.success) { return; }
+			var pages = wrap.querySelector('[data-stat="pages"]');
+			if (pages) { pages.textContent = res.data.pages; }
+			var size = wrap.querySelector('[data-stat="pages_size"]');
+			if (size) { size.textContent = res.data.size; }
+			setQueue(res.data.remaining);
+		}).catch(function () { preloadBusy = false; setTimeout(preloadTick, 15000); });
+	}
+	if (preloadBox) { setQueue(preloadBox.getAttribute('data-remaining')); }
 
 	/* ---------- Asset Manager ---------- */
 	var rulesBox = document.getElementById('gsso-rules');

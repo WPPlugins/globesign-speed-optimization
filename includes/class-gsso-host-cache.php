@@ -57,6 +57,12 @@ class GSSO_Host_Cache {
 					'status' => $v( 'x-proxy-cache' ),
 					'how'    => 'In SiteGround Site Tools go to Speed → Caching → Dynamic Cache and click Flush Cache.',
 				);
+			} elseif ( '' !== $v( 'x-proxy-cache' ) ) {
+				$result = array(
+					'name'   => 'Nginx server cache',
+					'status' => $v( 'x-proxy-cache' ),
+					'how'    => 'Your host runs an Nginx page cache in front of WordPress (common on cPanel servers). Clear it from your hosting panel, for example cPanel → NGINX Manager → Clear cache, or ask your host. GlobeSign Speed still preloads its own cache past it.',
+				);
 			} elseif ( '' !== $v( 'x-kinsta-cache' ) ) {
 				$result = array(
 					'name'   => 'Kinsta server cache',

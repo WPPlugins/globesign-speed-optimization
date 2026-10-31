@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,12 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.4.1 =
+* Fixed: on some sites no pages were cached or optimized, because another plugin closed WordPress's page buffer early. The plugin now opens its own page buffer before other plugins load and closes it itself at the end of the request, so other plugins' buffers can't interfere.
+* Fixed: cache preloading could stall for hours, because WP-Cron rarely runs once pages are cached. Each run now works for up to 20 seconds instead of 5 pages a minute, and the dashboard keeps preloading moving (with a live count) while it is open.
+* Fixed: preloading now passes through Nginx or Varnish caches in front of WordPress, so pages are really rebuilt.
+* New: detects Nginx server caches (X-Proxy-Cache) on cPanel and similar hosts.
+
 = 1.4.0 =
 * New: Asset Manager. Scan any page to see every stylesheet and script it loads, then unload files on specific pages, or load them only on the pages that need them. Paths support * wildcards. Files another loaded file depends on are always kept, and core files like jQuery can't be unloaded. Rules follow Test mode.
 * New: Combine CSS (off by default, Test first). Stylesheets in the head that already load one after another, with the same media, are merged into one minified file. Inline styles, excluded files and files using @import stay where they are, so the cascade order never changes. If the combined file fails validation, the original files are used.
@@ -152,6 +158,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Fixes pages not being cached or optimized on sites where another plugin interferes with output buffering, and makes preloading much faster.
 
 = 1.4.0 =
 New Asset Manager to unload unused plugin CSS/JS per page, and opt-in Combine CSS.

@@ -287,6 +287,7 @@ class GSSO_Admin {
 				'stats'   => array(
 					'pages'      => number_format_i18n( $stats['pages']['files'] ),
 					'pages_size' => size_format( $stats['pages']['size'] ) ? size_format( $stats['pages']['size'] ) : '0 B',
+					'queue'      => GSSO_Preload::remaining(),
 					'assets'     => number_format_i18n( $stats['assets']['files'] ),
 				),
 			)
@@ -343,7 +344,7 @@ class GSSO_Admin {
 	}
 
 	/** Cache/asset file counts walk the cache folder, so cache them briefly. */
-	private static function stats( $fresh = false ) {
+	public static function stats( $fresh = false ) {
 		$stats = $fresh ? false : get_transient( self::STATS_KEY );
 		if ( ! is_array( $stats ) ) {
 			$stats = array(
@@ -408,7 +409,7 @@ class GSSO_Admin {
 
 			case 'preload':
 				GSSO_Preload::schedule_full();
-				$add( array( 'Preloading started. It runs in the background in small batches.' ) );
+				$add( array( 'Preloading started. Keep this page open to finish faster; otherwise it continues in the background.' ) );
 				break;
 
 			case 'db_clean':
@@ -730,7 +731,7 @@ class GSSO_Admin {
 				<div class="gsso-card">
 					<div class="gsso-card-label">Cached pages</div>
 					<div class="gsso-card-value" data-stat="pages"><?php echo esc_html( number_format_i18n( $stats['files'] ) ); ?></div>
-					<div class="gsso-card-meta"><span data-stat="pages_size"><?php echo esc_html( size_format( $stats['size'] ) ? size_format( $stats['size'] ) : '0 B' ); ?></span> on disk<?php echo $remaining ? ' · ' . esc_html( $remaining ) . ' queued for preload' : ''; ?></div>
+					<div class="gsso-card-meta"><span data-stat="pages_size"><?php echo esc_html( size_format( $stats['size'] ) ? size_format( $stats['size'] ) : '0 B' ); ?></span> on disk<span class="gsso-preload-status" data-remaining="<?php echo (int) $remaining; ?>"<?php echo $remaining ? '' : ' hidden'; ?>> · <span data-stat="queue"><?php echo esc_html( number_format_i18n( $remaining ) ); ?></span> left to preload</span></div>
 				</div>
 				<div class="gsso-card">
 					<div class="gsso-card-label">Minified files</div>
