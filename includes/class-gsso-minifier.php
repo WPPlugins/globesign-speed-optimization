@@ -3,9 +3,10 @@
  * CSS / JS file minification.
  *
  * Uses the battle-tested matthiasmullie/minify library. Every file is
- * processed independently (no combining - that is the riskiest optimization
- * and brings little benefit on HTTP/2). If anything looks wrong, the original
- * file is used.
+ * processed independently. Combining is limited to stylesheets, is opt-in,
+ * and only ever merges files that were already loading one after the other
+ * with the same media, so the cascade order never changes. If anything looks
+ * wrong, the original files are used.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -144,6 +145,126 @@ class GSSO_Minifier {
 		}
 
 		return GSSO_Filesystem::write( $target, $output ) ? $public : '';
+	}
+
+	/**
+	 * Can this stylesheet join a combined file? Local .css under 1 MB, no
+	 * @import, balanced braces. A file that can't is left as its own link and
+	 * simply splits the group around it.
+	 */
+	public static function can_combine( $url ) {
+		static $seen = array();
+		if ( isset( $seen[ $url ] ) ) {
+			return $seen[ $url ];
+		}
+		$ok   = false;
+		$file = self::local_path( $url );
+		if ( $file && 'css' === strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) ) {
+			$size = (int) @filesize( $file );
+			if ( $size > 0 && $size <= 1048576 ) {
+				$css = (string) file_get_contents( $file );
+				$ok  = ! preg_match( '/@import\s/i', $css ) && substr_count( $css, '{' ) === substr_count( $css, '}' );
+			}
+		}
+		$seen[ $url ] = $ok;
+		return $ok;
+	}
+
+	/**
+	 * Return the URL of one minified file combining $urls in order, or '' to
+	 * keep the originals. All files must be local CSS without @import.
+	 *
+	 * @param string[] $urls Stylesheet URLs, in page order.
+	 */
+	public static function combined_url( array $urls ) {
+		$files = array();
+		$total = 0;
+		$sig   = '';
+		foreach ( $urls as $url ) {
+			$file = self::local_path( $url );
+			if ( ! $file || 'css' !== strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) ) {
+				return '';
+			}
+			$size   = (int) @filesize( $file );
+			$total += $size;
+			$files[] = $file;
+			$sig    .= $file . '|' . filemtime( $file ) . '|' . $size . ';';
+		}
+		if ( count( $files ) < 2 || $total < 1 || $total > 3145728 ) {
+			return '';
+		}
+
+		$swap     = GSSO_Settings::get( 'font_display_swap' ) ? '|fd' : '';
+		$key      = md5( 'combine|' . $sig . GSSO_VERSION . $swap );
+		$failures = get_option( self::FAIL_OPTION, array() );
+		if ( isset( $failures[ $key ] ) ) {
+			return '';
+		}
+
+		// ".min" in the name keeps the per-file minifier from processing it again.
+		$name   = 'combined-' . substr( $key, 0, 16 ) . '.min.css';
+		$target = GSSO_CACHE_DIR . '/assets/css/' . $name;
+		$public = GSSO_CACHE_URL . '/assets/css/' . $name;
+
+		if ( is_file( $target ) ) {
+			if ( time() - (int) @filemtime( $target ) > DAY_IN_SECONDS ) {
+				@touch( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- Own combined file in wp-content/cache/gsso; marks it as in use.
+			}
+			return $public;
+		}
+
+		$output = self::combine_files( $files, $target, $total );
+		if ( '' === $output ) {
+			$failures         = is_array( $failures ) ? $failures : array();
+			$failures[ $key ] = time();
+			update_option( self::FAIL_OPTION, array_slice( $failures, -500, null, true ), false );
+			return '';
+		}
+		return GSSO_Filesystem::write( $target, $output ) ? $public : '';
+	}
+
+	/** @return string combined, minified CSS, or '' on failure / suspicious output. */
+	private static function combine_files( array $files, $target, $total ) {
+		if ( ! self::load() ) {
+			return '';
+		}
+		$braces = 0;
+		foreach ( $files as $file ) {
+			$css = (string) file_get_contents( $file );
+			// @import must come first in a stylesheet, so a file using it cannot be merged safely.
+			if ( preg_match( '/@import\s/i', $css ) ) {
+				return '';
+			}
+			$braces += substr_count( $css, '{' ) - substr_count( $css, '}' );
+		}
+		if ( 0 !== $braces ) {
+			return ''; // A source file is already broken; don't let it affect the others.
+		}
+		try {
+			$minifier = new \MatthiasMullie\Minify\CSS();
+			$minifier->setMaxImportSize( 0 );
+			$minifier->setImportExtensions( array() );
+			foreach ( $files as $file ) {
+				$minifier->add( $file ); // Each file keeps its own path for url() rewriting.
+			}
+			GSSO_Filesystem::mkdir( dirname( $target ) );
+			$out = $minifier->minify( $target );
+			wp_delete_file( $target );
+		} catch ( \Throwable $e ) {
+			GSSO_Logger::error( 'Combining stylesheets failed: ' . $e->getMessage() );
+			return '';
+		}
+
+		// Only one @charset is allowed, at the very start; WordPress sites are UTF-8.
+		$out = trim( (string) preg_replace( '/@charset\s+[^;]+;/i', '', (string) $out ) );
+		if ( '' === $out || ( $total > 2048 && strlen( $out ) < $total * 0.15 ) || substr_count( $out, '{' ) !== substr_count( $out, '}' ) ) {
+			GSSO_Logger::error( 'Combined stylesheet looked wrong, original files kept.' );
+			return '';
+		}
+		if ( GSSO_Settings::get( 'font_display_swap' ) ) {
+			$out = self::font_display_swap( $out );
+		}
+		return $out;
 	}
 
 	/** @return string minified code, or '' on failure / suspicious output. */

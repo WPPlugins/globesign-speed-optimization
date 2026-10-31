@@ -88,8 +88,11 @@ class GSSO_Admin {
 			'gsso-admin',
 			'GSSO',
 			array(
-				'ajax'  => admin_url( 'admin-ajax.php' ),
-				'nonce' => wp_create_nonce( 'gsso_ajax' ),
+				'ajax'   => admin_url( 'admin-ajax.php' ),
+				'nonce'  => wp_create_nonce( 'gsso_ajax' ),
+				'rules'  => GSSO_Assets::rules(),
+				'home'   => home_url( '/' ),
+				'locked' => GSSO_Assets::PROTECTED_HANDLES,
 			)
 		);
 	}
@@ -570,6 +573,7 @@ class GSSO_Admin {
 			'dashboard' => 'Dashboard',
 			'cache'     => 'Page Cache',
 			'files'     => 'CSS & JavaScript',
+			'assets'    => 'Asset Manager',
 			'media'     => 'Media',
 			'preload'   => 'Preload',
 			'tweaks'    => 'Tweaks',
@@ -580,6 +584,7 @@ class GSSO_Admin {
 			'dashboard' => 'dashboard',
 			'cache'     => 'database',
 			'files'     => 'editor-code',
+			'assets'    => 'filter',
 			'media'     => 'format-image',
 			'preload'   => 'controls-forward',
 			'tweaks'    => 'admin-tools',
@@ -631,6 +636,7 @@ class GSSO_Admin {
 						</div>
 					</form>
 
+					<?php self::panel_assets(); ?>
 					<?php self::panel_database_tools(); ?>
 					<?php self::panel_safety_tools(); ?>
 				</div>
@@ -831,6 +837,8 @@ class GSSO_Admin {
 				<?php
 				self::toggle( 'minify_css', 'Minify CSS files', 'Creates minified copies of your local stylesheets. Originals are never modified. Files that fail validation keep using the original.', 'test' );
 				self::textarea( 'minify_css_exclude', 'Exclude from CSS minification', 'One filename or keyword per line.', 2 );
+				self::toggle( 'combine_css', 'Combine CSS files', 'Merges stylesheets in the page head that already load one after another into a single minified file, in the same order. Inline styles, other stylesheets and files using <code>@import</code> are left where they are. If a combined file fails validation, the original files are used. On HTTP/2 servers the gain is usually small; try it with Test mode and compare.', 'test' );
+				self::textarea( 'combine_css_exclude', 'Exclude from combining', 'One filename or keyword per line. Excluded files stay separate and keep their position.', 2 );
 				self::toggle( 'google_fonts_swap', 'Google Fonts: display=swap', 'Shows text immediately in a fallback font while Google Fonts load (fixes the "Ensure text remains visible" PageSpeed warning).' );
 				self::toggle( 'font_display_swap', 'Theme & icon fonts: font-display swap', 'Adds <code>font-display: swap</code> to self-hosted fonts in your theme\'s inline styles and minified stylesheets (fixes the "Font display" PageSpeed insight).' );
 				?>
@@ -967,6 +975,35 @@ class GSSO_Admin {
 				}
 				?>
 				<p class="gsso-help"><strong>Back up your database</strong> before the first cleanup. Deleted data cannot be recovered.</p>
+			</div>
+		</section>
+		<?php
+	}
+
+	private static function panel_assets() {
+		?>
+		<section class="gsso-panel gsso-panel-after" data-panel="assets">
+			<?php self::paused_notice( 'files' ); ?>
+			<div class="gsso-callout">Stop plugin files from loading on pages that don't use them, for example a contact form's CSS and JavaScript on every page except <code>/contact/</code>. Scan a page to see what it loads, choose what to unload, then save. <?php echo GSSO_Settings::get( 'test_mode' ) ? '<strong>Test mode is on:</strong> rules only apply when you preview with <code>?gsso_test=1</code>.' : 'Preview with <code>?gsso_test=1</code> or a private window after saving.'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?></div>
+
+			<div class="gsso-box">
+				<h2>Scan a page</h2>
+				<div class="gsso-scan-row">
+					<input type="text" id="gsso-scan-url" class="regular-text" value="<?php echo esc_attr( home_url( '/' ) ); ?>" aria-label="Page address to scan" spellcheck="false">
+					<button type="button" class="gsso-btn gsso-btn-primary" id="gsso-scan-btn">Scan page</button>
+				</div>
+				<p class="gsso-help">The page is loaded once as a logged-out visitor. Files another loaded file needs are always kept, and core files such as jQuery can't be unloaded.</p>
+				<div id="gsso-scan-results" aria-live="polite"></div>
+			</div>
+
+			<div class="gsso-box">
+				<h2>Your rules</h2>
+				<p class="gsso-help">Paths support <code>*</code> wildcards, for example <code>/shop/*</code>. One path per line.</p>
+				<div id="gsso-rules"></div>
+				<p class="gsso-rules-actions">
+					<button type="button" class="gsso-btn gsso-btn-primary" id="gsso-rules-save">Save rules</button>
+					<span class="gsso-save-status" id="gsso-rules-status"></span>
+				</p>
 			</div>
 		</section>
 		<?php

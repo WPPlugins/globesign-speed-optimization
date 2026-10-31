@@ -101,6 +101,9 @@ class GSSO_Optimizer {
 		}
 
 		if ( $this->files_allowed && ! $files_blocked_by ) {
+			if ( GSSO_Settings::get( 'combine_css' ) ) {
+				$steps['combine_css'] = array( $this, 'combine_css' );
+			}
 			if ( GSSO_Settings::get( 'minify_css' ) ) {
 				$steps['minify_css'] = array( $this, 'minify_css' );
 			}
@@ -395,6 +398,113 @@ class GSSO_Optimizer {
 			},
 			$html
 		);
+	}
+
+	/**
+	 * Combine stylesheets in <head> that already load one after another.
+	 *
+	 * A group only grows while consecutive tags are combinable local
+	 * stylesheets with the same media. Any inline style, script, noscript,
+	 * conditional comment or other stylesheet ends the group, so the cascade
+	 * order is exactly what it was.
+	 */
+	public function combine_css( $html ) {
+		$end = stripos( $html, '</head>' );
+		if ( false === $end ) {
+			return $html;
+		}
+		$head     = substr( $html, 0, $end );
+		$excludes = GSSO_Settings::lines( 'combine_css_exclude' );
+		if ( ! preg_match_all( '#<!--.*?-->|<noscript\b.*?</noscript>|<style\b.*?</style>|<script\b.*?</script>|<template\b.*?</template>|<link\b[^>]*>#is', $head, $tokens, PREG_OFFSET_CAPTURE ) ) {
+			return $html;
+		}
+
+		$groups  = array();
+		$current = array();
+		$media   = null;
+		$flush   = function () use ( &$groups, &$current, &$media ) {
+			if ( count( $current ) > 1 ) {
+				$groups[] = array(
+					'items' => $current,
+					'media' => $media,
+				);
+			}
+			$current = array();
+			$media   = null;
+		};
+
+		foreach ( $tokens[0] as $token ) {
+			list( $tag, $offset ) = $token;
+			if ( 0 !== stripos( $tag, '<link' ) ) {
+				$flush();
+				continue;
+			}
+			$rel = strtolower( trim( (string) self::get_attr( $tag, 'rel' ) ) );
+			if ( 'stylesheet' !== $rel ) {
+				// Preloads, icons and other links don't affect styling order.
+				continue;
+			}
+			$href = (string) self::get_attr( $tag, 'href' );
+			$m    = strtolower( trim( (string) self::get_attr( $tag, 'media' ) ) );
+			$m    = '' === $m ? 'all' : $m;
+			$ok   = '' !== $href
+				&& ! self::matches_any( $tag, $excludes )
+				&& ! self::has_attr( $tag, 'data-no-optimize' )
+				&& ! self::has_attr( $tag, 'integrity' )
+				&& ! self::has_attr( $tag, 'disabled' )
+				&& ! self::has_attr( $tag, 'onload' )
+				&& ! self::has_attr( $tag, 'title' )
+				&& GSSO_Minifier::can_combine( $href );
+			if ( ! $ok ) {
+				$flush();
+				continue;
+			}
+			if ( null !== $media && $m !== $media ) {
+				$flush();
+			}
+			$media     = $m;
+			$current[] = array(
+				'tag'    => $tag,
+				'offset' => $offset,
+				'href'   => $href,
+			);
+		}
+		$flush();
+
+		if ( ! $groups ) {
+			return $html;
+		}
+
+		// Replace from the end so earlier offsets stay valid.
+		$edits = array();
+		foreach ( $groups as $group ) {
+			$url = GSSO_Minifier::combined_url( wp_list_pluck( $group['items'], 'href' ) );
+			if ( '' === $url ) {
+				continue;
+			}
+			$ids = array();
+			foreach ( $group['items'] as $item ) {
+				$id = (string) self::get_attr( $item['tag'], 'id' );
+				if ( '' !== $id ) {
+					$ids[] = $id;
+				}
+			}
+			$link = '<link rel="stylesheet" id="gsso-combined-' . esc_attr( substr( md5( $url ), 0, 8 ) ) . '" href="' . esc_url( $url ) . '"' . ( 'all' !== $group['media'] ? ' media="' . esc_attr( $group['media'] ) . '"' : '' ) . ' data-gsso-combined="' . esc_attr( implode( ' ', array_slice( $ids, 0, 40 ) ) ) . '">';
+			foreach ( $group['items'] as $i => $item ) {
+				// The combined file takes the place of the first file; the rest are removed.
+				$edits[] = array( $item['offset'], strlen( $item['tag'] ), 0 === $i ? $link : '' );
+			}
+		}
+		usort(
+			$edits,
+			function ( $a, $b ) {
+				return $b[0] - $a[0];
+			}
+		);
+		foreach ( $edits as $edit ) {
+			$head = substr_replace( $head, $edit[2], $edit[0], $edit[1] );
+		}
+		return $head . substr( $html, $end );
 	}
 
 	public function minify_css( $html ) {

@@ -43,6 +43,8 @@ class GSSO_Settings {
 			// CSS.
 			'minify_css'            => 0,
 			'minify_css_exclude'    => '',
+			'combine_css'           => 0,
+			'combine_css_exclude'   => '',
 			'google_fonts_swap'     => 1,
 			'font_display_swap'     => 1,
 

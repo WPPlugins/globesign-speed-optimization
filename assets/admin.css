@@ -264,3 +264,23 @@ mark.gsso-hit { background: #fff1a8; color: inherit; padding: 0 1px; border-radi
 .gsso-plan-prefix { margin-bottom: 2px; }
 .gsso-plan-lg .gsso-plan-prefix { margin-top: 14px; font-size: 11px; }
 .gsso-plan-lg .gsso-plan-prefix + .gsso-plan-price { margin-top: 0; }
+
+/* Asset Manager */
+.gsso-scan-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gsso-scan-row input { flex: 1 1 280px; min-height: 36px; border-radius: 8px; border-color: var(--gs-line); }
+.gsso-scan-summary { font-weight: 600; margin: 16px 0 8px; }
+.gsso-asset-table { border-radius: 8px; border-color: var(--gs-line); }
+.gsso-asset-table td { vertical-align: top; }
+.gsso-asset-table code { background: none; padding: 0; font-weight: 600; }
+.gsso-asset-table textarea { width: 100%; min-width: 160px; font-size: 12px; }
+.gsso-asset-table select { max-width: 100%; }
+.gsso-asset-table tr.is-unloaded td:first-child code { text-decoration: line-through; color: var(--gs-danger); }
+.gsso-type { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+.gsso-type-css { background: var(--gs-blue-soft); color: var(--gs-blue); }
+.gsso-type-js { background: var(--gs-warn-soft); color: var(--gs-warn); }
+.gsso-src { font-size: 12px; color: #646970; word-break: break-all; margin-top: 3px; }
+.gsso-warn-text { color: var(--gs-warn); }
+.gsso-btn-sm { padding: 4px 10px; min-height: 0; font-size: 12px; }
+.gsso-rules-actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+#gsso-rules-status.is-dirty { color: var(--gs-warn); font-weight: 600; }
+@media (max-width: 782px) { .gsso-asset-table th:nth-child(2), .gsso-asset-table td.gsso-num { display: none; } }

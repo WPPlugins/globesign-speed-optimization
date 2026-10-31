@@ -29,6 +29,7 @@ class GSSO_Plugin {
 		GSSO_Preload::init();
 		GSSO_Metabox::init();
 		GSSO_Host_Cache::init();
+		GSSO_Assets::init();
 		add_action( 'gsso_after_purge_all', array( 'GSSO_Admin', 'forget_stats' ) );
 		add_action( 'gsso_after_purge_urls', array( 'GSSO_Admin', 'forget_stats' ) );
 

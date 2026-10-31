@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,8 @@ Safe optimizations are switched on the moment you activate it. Everything that c
 * **Background preloading** so visitors never hit an empty cache
 * **Browser caching and GZIP** (.htaccess on Apache and LiteSpeed)
 * **Minify HTML, CSS and JavaScript**. Your original files are never modified.
+* **Asset Manager**: scan any page and stop plugin CSS/JS from loading where it isn't used (for example, a form plugin's files everywhere except the contact page)
+* **Combine CSS** (opt-in): merges stylesheets that already load back to back, keeping the exact cascade order
 * **Defer JavaScript**, keeping execution order (inline scripts included)
 * **Delay JavaScript until interaction** for analytics, pixels and chat widgets
 * **Native lazy loading** for images and iframes, skipping above-the-fold images to protect LCP
@@ -78,6 +80,10 @@ Yes. Page caching, minification and all front-end optimizations work. Browser ca
 
 Turn off the last option you enabled and save; the cache clears automatically. You can also switch off optimization for a single page from its editor sidebar, or click **Reset to safe defaults** under Safety & Tools. If you can't reach wp-admin, add `define( 'GSSO_DISABLE', true );` to wp-config.php.
 
+= Why doesn't it combine JavaScript? =
+
+Combining scripts changes when and in what scope they run, which is a common cause of broken menus, sliders and forms, and on HTTP/2 servers it rarely makes pages faster. Defer and Delay JavaScript give the real gains safely. Use the Asset Manager to remove scripts a page doesn't need.
+
 = Can I use it with another cache plugin? =
 
 We recommend using one optimization plugin. If another one is active, GlobeSign Speed Optimization detects it and pauses the overlapping features automatically to avoid conflicts.
@@ -94,7 +100,7 @@ Yes. Each admin can collapse the plans panel, and it stays collapsed for them. T
 
 GlobeSign Speed Optimization does **not** connect to any external service and does not send any data to GlobeSign or to any third party.
 
-* **Requests to your own site only.** Cache preloading, the hosting-cache check and the .htaccess / wp-config.php health checks send ordinary HTTP requests to your own website's URLs. Nothing leaves your own domain.
+* **Requests to your own site only.** Cache preloading, the hosting-cache check, the Asset Manager page scan and the .htaccess / wp-config.php health checks send ordinary HTTP requests to your own website's URLs. Nothing leaves your own domain.
 * **Third-party domain names in the settings are text patterns, not connections.** The default "Scripts to delay" list contains domain names such as googletagmanager.com, connect.facebook.net, hotjar.com, clarity.ms or recaptcha/api.js. The plugin only uses them to recognise script tags your site *already* includes (added by your theme or other plugins) and to load those scripts after the visitor interacts with the page. The plugin itself never loads, calls or contacts these services. Likewise, fonts.googleapis.com links already on your page only get `display=swap` added.
 * **Links to globesign.com.** The Care Plans sidebar, the Care Plans page and the "Get help" buttons are ordinary links to [globesign.com](https://www.globesign.com/). Nothing is loaded from globesign.com, and you only visit it if you click a link. The links carry campaign tags (utm_source, utm_medium, utm_campaign, utm_content) so GlobeSign knows the visit came from the plugin; no information about your site or its users is included. See GlobeSign's [privacy policy](https://www.globesign.com/privacy-policy/).
 
@@ -107,6 +113,10 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 5. Optional GlobeSign website maintenance packages.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: Asset Manager. Scan any page to see every stylesheet and script it loads, then unload files on specific pages, or load them only on the pages that need them. Paths support * wildcards. Files another loaded file depends on are always kept, and core files like jQuery can't be unloaded. Rules follow Test mode.
+* New: Combine CSS (off by default, Test first). Stylesheets in the head that already load one after another, with the same media, are merged into one minified file. Inline styles, excluded files and files using @import stay where they are, so the cascade order never changes. If the combined file fails validation, the original files are used.
 
 = 1.3.2 =
 * Plugin icon now uses the GlobeSign logo ring.
@@ -142,6 +152,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+New Asset Manager to unload unused plugin CSS/JS per page, and opt-in Combine CSS.
 
 = 1.3.2 =
 New GlobeSign icon. No functional changes.
