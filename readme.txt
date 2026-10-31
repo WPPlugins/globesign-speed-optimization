@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,6 +108,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.3.2 =
+* Plugin icon now uses the GlobeSign logo ring.
+
 = 1.3.1 =
 * HTML optimization and page caching now use the WordPress 6.9+ template enhancement output buffer (the plugin no longer opens its own output buffer). Requires WordPress 6.9 or newer.
 
@@ -139,6 +142,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.2 =
+New GlobeSign icon. No functional changes.
 
 = 1.3.1 =
 Uses the WordPress core output buffer for optimization and caching. Requires WordPress 6.9+.

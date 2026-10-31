@@ -52,26 +52,21 @@ class GSSO_Brand {
 	}
 
 	/**
-	 * GlobeSign Speed icon: the GlobeSign ring with a speed bolt (same art as the WordPress.org icon).
+	 * The GlobeSign ring icon from the logo (assets/globesign-mark.png).
 	 *
 	 * @param int $size Pixel size.
 	 */
 	public static function mark( $size = 28 ) {
-		static $n = 0;
-		$n++;
-		$id = 'gsso-i' . $n;
-		return '<svg class="gsso-mark" width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 256 256" aria-hidden="true" focusable="false">'
-			. '<defs>'
-			. '<linearGradient id="' . $id . 'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fa8f0"/><stop offset=".5" stop-color="#0051b0"/><stop offset="1" stop-color="#9cc3f2"/></linearGradient>'
-			. '<linearGradient id="' . $id . 'b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0051b0"/><stop offset="1" stop-color="#cfe1f8"/></linearGradient>'
-			. '<linearGradient id="' . $id . 'c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0051b0"/><stop offset="1" stop-color="#77c043"/></linearGradient>'
-			. '</defs>'
+		$size = (int) $size;
+		if ( is_readable( GSSO_DIR . 'assets/globesign-mark.png' ) ) {
+			return '<img class="gsso-mark" src="' . esc_url( GSSO_URL . 'assets/globesign-mark.png' ) . '" alt="" width="' . $size . '" height="' . $size . '">';
+		}
+		// Fallback if the image file is missing: never show a broken image.
+		return '<svg class="gsso-mark" width="' . $size . '" height="' . $size . '" viewBox="0 0 256 256" aria-hidden="true" focusable="false">'
 			. '<g fill="none" stroke-linecap="round">'
-			. '<ellipse cx="128" cy="128" rx="104" ry="95" stroke="url(#' . $id . 'a)" stroke-width="18" transform="rotate(-18 128 128)"/>'
-			. '<ellipse cx="128" cy="128" rx="99" ry="88" stroke="url(#' . $id . 'b)" stroke-width="9" opacity=".75" transform="rotate(32 128 128)"/>'
-			. '</g>'
-			. '<path d="M148 48 L82 140 h40 l-12 68 L178 114 h-42 z" fill="url(#' . $id . 'c)" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>'
-			. '</svg>';
+			. '<ellipse cx="128" cy="128" rx="104" ry="95" stroke="#0051b0" stroke-width="16" stroke-opacity=".85" transform="rotate(-18 128 128)"/>'
+			. '<ellipse cx="128" cy="128" rx="99" ry="88" stroke="#6fa8f0" stroke-width="8" stroke-opacity=".7" transform="rotate(32 128 128)"/>'
+			. '</g></svg>';
 	}
 
 	/** Single-colour icon for the admin menu (WordPress recolours it to match the admin scheme). */
