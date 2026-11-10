@@ -293,7 +293,7 @@
 		preloadBox.hidden = n < 1;
 		var el = preloadBox.querySelector('[data-stat="queue"]');
 		if (el) { el.textContent = n.toLocaleString(); }
-		if (n > 0) { setTimeout(preloadTick, 1500); }
+		if (n > 0) { setTimeout(preloadTick, 4000); }
 	}
 	function preloadTick() {
 		if (preloadBusy || !preloadBox || !cfg.ajax || document.hidden || activeTab !== 'dashboard') {

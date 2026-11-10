@@ -88,10 +88,13 @@ class GSSO_Preload {
 	public static function run( $max_seconds = 20 ) {
 		if ( ! self::enabled() ) {
 			delete_option( self::OPTION );
-			return;
+			return 0;
 		}
-		if ( get_transient( 'gsso_preload_lock' ) ) {
-			return; // Another run is in progress.
+		if ( get_transient( 'gsso_preload_lock' ) || get_transient( 'gsso_preload_pause' ) ) {
+			if ( ! wp_next_scheduled( self::HOOK ) && self::remaining() ) {
+				wp_schedule_single_event( time() + 120, self::HOOK );
+			}
+			return 0; // Another run is in progress, or the server asked us to slow down.
 		}
 		set_transient( 'gsso_preload_lock', 1, (int) $max_seconds + 30 );
 
@@ -108,12 +111,19 @@ class GSSO_Preload {
 			$batch = array_splice( $queue, 0, $step );
 			update_option( self::OPTION, $queue, false );
 
-			foreach ( $batch as $url ) {
+			foreach ( $batch as $i => $url ) {
+				if ( $done && ( microtime( true ) - $start ) >= $max_seconds ) {
+					// Out of time: put the rest back for the next run (keeps well inside PHP's time limit).
+					$queue = array_merge( array_slice( $batch, $i ), $queue );
+					update_option( self::OPTION, array_values( array_unique( $queue ) ), false );
+					break 2;
+				}
 				// The extra parameter makes server caches in front of WordPress (Nginx, Varnish) pass the
 				// request through; GlobeSign Speed ignores it and stores the page under its normal address.
 				$fetch = add_query_arg( GSSO_Request::PRELOAD_PARAM, (string) time(), $url );
 				foreach ( $agents as $agent ) {
-					wp_remote_get(
+					$began    = microtime( true );
+					$response = wp_remote_get(
 						$fetch,
 						array(
 							'timeout'    => 15,
@@ -123,6 +133,19 @@ class GSSO_Preload {
 							'cookies'    => array(),
 						)
 					);
+					$code = (int) wp_remote_retrieve_response_code( $response );
+					if ( is_wp_error( $response ) || in_array( $code, array( 429, 500, 502, 503, 504, 508 ), true ) ) {
+						// The server is struggling: put the rest back, pause for 10 minutes and say so.
+						$queue = array_merge( array_slice( $batch, $i ), $queue );
+						update_option( self::OPTION, array_values( array_unique( $queue ) ), false );
+						set_transient( 'gsso_preload_pause', 1, 10 * MINUTE_IN_SECONDS );
+						delete_transient( 'gsso_preload_lock' );
+						GSSO_Logger::notice_once( 'preload-pause', sprintf( 'Preloading paused for 10 minutes because the server answered %s. It resumes automatically at a gentler pace.', is_wp_error( $response ) ? 'with an error (' . $response->get_error_message() . ')' : 'HTTP ' . $code ) );
+						wp_schedule_single_event( time() + 10 * MINUTE_IN_SECONDS + 5, self::HOOK );
+						return $done;
+					}
+					// Rest as long as the page took to build, so preloading uses at most half the server's time.
+					usleep( (int) min( 3000000, max( 250000, ( microtime( true ) - $began ) * 1000000 ) ) );
 				}
 				++$done;
 			}
@@ -142,7 +165,7 @@ class GSSO_Preload {
 		if ( ! current_user_can( 'manage_options' ) || ! check_ajax_referer( 'gsso_ajax', 'nonce', false ) ) {
 			wp_send_json_error( array( 'message' => 'Your session expired.' ), 403 );
 		}
-		self::run( 12 );
+		self::run( 10 );
 		GSSO_Admin::forget_stats();
 		$stats = GSSO_Admin::stats();
 		wp_send_json_success(

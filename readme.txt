@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,7 +56,7 @@ Settings save instantly without reloading the page, every option has plain-Engli
 
 = Website maintenance by GlobeSign =
 
-GlobeSign Speed Optimization is built by [GlobeSign](https://www.globesign.com/), a web design and development agency. If you'd rather have experts look after your site, the plugin's sidebar and **GlobeSign Speed → Care Plans** page show our optional website maintenance packages. The plugin is fully functional without them: nothing is locked, limited or time-restricted.
+GlobeSign Speed Optimization is built by [GlobeSign](https://www.globesign.com/), a web design and development agency. If you'd rather have experts look after your site, the plugin's sidebar and **[GlobeSign](https://www.globesign.com/website-maintenance) Speed → Care Plans** page show our optional website maintenance packages. The plugin is fully functional without them: nothing is locked, limited or time-restricted. You can also view more about [Website Maintenance Services](https://www.globesign.com/website-maintenance)
 
 == Installation ==
 
@@ -111,8 +111,12 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 3. Find any setting instantly from the search box.
 4. Database cleanup with counts that load in the background.
 5. Optional GlobeSign website maintenance packages.
+6. Real result on an Elementor site: mobile PageSpeed 41 to 91 with GlobeSign Speed Optimization plus two Elementor fixes (popup on scroll, no hero entrance animation).
 
 == Changelog ==
+
+= 1.4.2 =
+* Improved: preloading is gentler on shared hosting. It rests between pages for as long as each page took to build, and if the server answers with an error (502, 503, 508 and similar) it pauses for 10 minutes and logs why, instead of continuing.
 
 = 1.4.1 =
 * Fixed: on some sites no pages were cached or optimized, because another plugin closed WordPress's page buffer early. The plugin now opens its own page buffer before other plugins load and closes it itself at the end of the request, so other plugins' buffers can't interfere.
@@ -158,6 +162,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.2 =
+Gentler cache preloading on shared hosting.
 
 = 1.4.1 =
 Fixes pages not being cached or optimized on sites where another plugin interferes with output buffering, and makes preloading much faster.
