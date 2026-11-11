@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.2
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,7 +56,7 @@ Settings save instantly without reloading the page, every option has plain-Engli
 
 = Website maintenance by GlobeSign =
 
-GlobeSign Speed Optimization is built by [GlobeSign](https://www.globesign.com/), a web design and development agency. If you'd rather have experts look after your site, the plugin's sidebar and **[GlobeSign](https://www.globesign.com/website-maintenance) Speed → Care Plans** page show our optional website maintenance packages. The plugin is fully functional without them: nothing is locked, limited or time-restricted. You can also view more about [Website Maintenance Services](https://www.globesign.com/website-maintenance)
+GlobeSign Speed Optimization is built by [GlobeSign](https://www.globesign.com/), a web design and development agency. If you'd rather have experts look after your site, the plugin's sidebar and **GlobeSign Speed → Care Plans** page show our optional website maintenance packages. The plugin is fully functional without them: nothing is locked, limited or time-restricted.
 
 == Installation ==
 
@@ -65,6 +65,18 @@ GlobeSign Speed Optimization is built by [GlobeSign](https://www.globesign.com/)
 3. Open **GlobeSign Speed → Settings**. The safe features are already active.
 4. Turn on **Test mode** (Safety & Tools), enable CSS/JS options one at a time, and preview with `?gsso_test=1`.
 5. Turn off Test mode when everything looks right.
+
+== Privacy ==
+
+GlobeSign Speed Optimization does not collect any data by default.
+
+After activation, an administrator is asked once whether to share basic usage information with GlobeSign. Only if they click **Allow**, the plugin sends the following to https://globesign.com when sharing is turned on, when the plugin is activated or deactivated, and about once a week:
+
+* the site address (home URL) and a random site ID created by the plugin
+* the WordPress, PHP and plugin versions
+* the site language, and whether it is a multisite
+
+No visitor data, page content, settings, email addresses or user information are ever sent. Sharing can be turned off at any time under **Safety & Tools → Usage sharing**, and nothing is sent after that. The data is used only to see which versions and environments to support. GlobeSign's privacy policy: https://www.globesign.com/privacy-policy/
 
 == Frequently Asked Questions ==
 
@@ -102,7 +114,7 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 * **Requests to your own site only.** Cache preloading, the hosting-cache check, the Asset Manager page scan and the .htaccess / wp-config.php health checks send ordinary HTTP requests to your own website's URLs. Nothing leaves your own domain.
 * **Third-party domain names in the settings are text patterns, not connections.** The default "Scripts to delay" list contains domain names such as googletagmanager.com, connect.facebook.net, hotjar.com, clarity.ms or recaptcha/api.js. The plugin only uses them to recognise script tags your site *already* includes (added by your theme or other plugins) and to load those scripts after the visitor interacts with the page. The plugin itself never loads, calls or contacts these services. Likewise, fonts.googleapis.com links already on your page only get `display=swap` added.
-* **Links to globesign.com.** The Care Plans sidebar, the Care Plans page and the "Get help" buttons are ordinary links to [globesign.com](https://www.globesign.com/). Nothing is loaded from globesign.com, and you only visit it if you click a link. The links carry campaign tags (utm_source, utm_medium, utm_campaign, utm_content) so GlobeSign knows the visit came from the plugin; no information about your site or its users is included. See GlobeSign's [privacy policy](https://www.globesign.com/privacy-policy/).
+* **Links to globesign.com.** The Care Plans sidebar, the Care Plans page and the "Get help" buttons are ordinary links to [globesign.com](https://www.globesign.com/). Nothing is loaded from globesign.com, and you only visit it if you click a link. (The only data ever sent to GlobeSign is the opt-in usage sharing described under Privacy.) The links carry campaign tags (utm_source, utm_medium, utm_campaign, utm_content) so GlobeSign knows the visit came from the plugin; no information about your site or its users is included. See GlobeSign's [privacy policy](https://www.globesign.com/privacy-policy/).
 
 == Screenshots ==
 
@@ -114,6 +126,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 6. Real result on an Elementor site: mobile PageSpeed 41 to 91 with GlobeSign Speed Optimization plus two Elementor fixes (popup on scroll, no hero entrance animation).
 
 == Changelog ==
+
+= 1.5.0 =
+* New: optional usage sharing. Administrators are asked once whether to share the site address, WordPress, PHP and plugin versions with GlobeSign; nothing is sent unless they click Allow, and it can be turned off any time under Safety & Tools. See the Privacy section.
 
 = 1.4.2 =
 * Improved: preloading is gentler on shared hosting. It rests between pages for as long as each page took to build, and if the server answers with an error (502, 503, 508 and similar) it pauses for 10 minutes and logs why, instead of continuing.
@@ -162,6 +177,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Adds optional, opt-in usage sharing (off unless you allow it).
 
 = 1.4.2 =
 Gentler cache preloading on shared hosting.

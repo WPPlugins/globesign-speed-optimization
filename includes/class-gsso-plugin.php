@@ -30,6 +30,7 @@ class GSSO_Plugin {
 		GSSO_Metabox::init();
 		GSSO_Host_Cache::init();
 		GSSO_Assets::init();
+		GSSO_Usage::init();
 		add_action( 'gsso_after_purge_all', array( 'GSSO_Admin', 'forget_stats' ) );
 		add_action( 'gsso_after_purge_urls', array( 'GSSO_Admin', 'forget_stats' ) );
 
@@ -182,6 +183,7 @@ class GSSO_Plugin {
 		// Server files are written on the first admin page load after activation,
 		// so a problem can be reported in the UI instead of failing silently.
 		set_transient( 'gsso_apply_pending', 1, HOUR_IN_SECONDS );
+		GSSO_Usage::send( 'activate' ); // Only if the admin opted in earlier.
 	}
 
 	/**
@@ -207,6 +209,7 @@ class GSSO_Plugin {
 		GSSO_Config_File::delete();
 		GSSO_Filesystem::rrmdir( GSSO_CACHE_DIR . '/pages', true );
 		GSSO_Preload::stop();
+		GSSO_Usage::send( 'deactivate' ); // Only if the admin opted in.
 		wp_clear_scheduled_hook( 'gsso_daily' );
 		wp_clear_scheduled_hook( GSSO_Database::HOOK );
 		wp_clear_scheduled_hook( 'gsso_refresh_packages' ); // Removed in 1.3.0.

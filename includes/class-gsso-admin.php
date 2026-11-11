@@ -1057,6 +1057,8 @@ class GSSO_Admin {
 		$log = GSSO_Logger::entries();
 		?>
 		<section class="gsso-panel gsso-panel-after" data-panel="safety">
+			<?php GSSO_Usage::box(); ?>
+
 			<div class="gsso-box">
 				<h2>If something looks wrong</h2>
 				<ol class="gsso-steps">

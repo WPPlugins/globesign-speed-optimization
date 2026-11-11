@@ -6,7 +6,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'gsso_settings', 'gsso_version', 'gsso_log', 'gsso_preload_queue', 'gsso_minify_failures', 'gsso_asset_rules' ) as $gsso_option ) {
+foreach ( array( 'gsso_settings', 'gsso_version', 'gsso_log', 'gsso_preload_queue', 'gsso_minify_failures', 'gsso_asset_rules', 'gsso_usage', 'gsso_usage_id', 'gsso_usage_last' ) as $gsso_option ) {
 	delete_option( $gsso_option );
 }
 delete_transient( 'gsso_admin_messages' );
