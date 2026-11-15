@@ -865,8 +865,11 @@ class GSSO_Admin {
 					'"Only listed" is safe because it targets third-party trackers that don\'t affect how the page looks.'
 				);
 				self::textarea( 'delay_js_list', 'Scripts to delay', 'One domain, filename or code keyword per line.', 6 );
-				self::textarea( 'delay_js_exclude', 'Never delay', 'Used in "All scripts" mode. One keyword per line.', 3 );
-				self::number( 'delay_js_timeout', 'Load anyway after', 'If the visitor doesn\'t interact, load delayed scripts after this many seconds. <code>0</code> = only on interaction.', 'seconds' );
+				self::textarea( 'delay_js_exclude', 'Never delay', 'Scripts matching any of these keywords are never delayed, in either mode. One keyword per line.', 3 );
+				self::number( 'delay_js_timeout', 'Load anyway after', 'Seconds after the page has loaded. Delayed scripts then run even if the visitor never scrolls or taps, so analytics still counts them. <code>0</code> = only on interaction (visitors who leave without interacting are not tracked).', 'seconds' );
+				?>
+				<p class="gsso-help"><strong>Checking a tag?</strong> Delayed scripts are rewritten to <code>type="gsso/delay"</code> with a <code>data-gsso-src</code> address, so tag checkers (Google Tag Assistant, Meta Pixel Helper) and "view source" won't find them until the page has been used. They still run. To load a tag immediately, add its ID (for example <code>G-XXXXXXX</code>) under <em>Never delay</em> or put <code>data-no-optimize="1"</code> on its script tag. Verification meta tags are never changed.</p>
+				<?php
 				?>
 			</div>
 		</section>

@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,12 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.1 =
+* Fix: saving, publishing or trashing a template or code that appears on every page now clears the page cache. This covers Elementor Custom Code, Theme Builder templates (header, footer, popups), Site Settings and custom fonts, block theme templates and template parts, synced patterns, and Divi, Bricks, Oxygen and Beaver Themer templates. Previously cached pages could keep the old version until the cache was cleared by hand.
+* Change: delayed scripts now also load 10 seconds after the page has finished loading, even without interaction, so analytics counts visitors who never scroll or tap. Existing sites still on the old default (0) are moved to 10 once; set it back to 0 under JavaScript if you prefer.
+* Change: the delay timer now starts after the page has loaded, so delayed scripts never compete with loading.
+* Improved: the JavaScript tab explains why delayed tags don't show up in tag checkers and how to load a tag immediately.
+
 = 1.5.0 =
 * New: optional usage sharing. Administrators are asked once whether to share the site address, WordPress, PHP and plugin versions with GlobeSign; nothing is sent unless they click Allow, and it can be turned off any time under Safety & Tools. See the Privacy section.
 
@@ -177,6 +183,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Clears the cache when Elementor Custom Code, theme templates or site settings change; delayed analytics now load 10 seconds after page load.
 
 = 1.5.0 =
 Adds optional, opt-in usage sharing (off unless you allow it).

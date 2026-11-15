@@ -57,7 +57,7 @@ class GSSO_Settings {
 			'delay_js_mode'         => 'listed', // 'listed' (safe) or 'all'.
 			'delay_js_list'         => self::DELAY_DEFAULT,
 			'delay_js_exclude'      => "jquery\nwp-includes/js",
-			'delay_js_timeout'      => 0, // seconds; 0 = only on interaction.
+			'delay_js_timeout'      => 10, // seconds after page load; 0 = only on interaction.
 
 			// Media.
 			'lazy_images'           => 1,
@@ -148,6 +148,16 @@ class GSSO_Settings {
 		if ( isset( $saved['delay_js_exclude'] ) && $norm( $saved['delay_js_exclude'] ) === "jquery\nwp-includes/js\nrecaptcha" ) {
 			$saved['delay_js_exclude'] = "jquery\nwp-includes/js";
 			$changed                   = true;
+		}
+		// 1.5.1: delayed analytics used to wait for interaction forever, so visitors
+		// who never scrolled or tapped were never counted. Give untouched installs
+		// the new default once; a value the owner set later is kept.
+		if ( ! get_option( 'gsso_mig_delay_timeout' ) ) {
+			if ( isset( $saved['delay_js_timeout'] ) && 0 === (int) $saved['delay_js_timeout'] ) {
+				$saved['delay_js_timeout'] = 10;
+				$changed                   = true;
+			}
+			update_option( 'gsso_mig_delay_timeout', 1, false );
 		}
 		if ( $changed ) {
 			update_option( self::OPTION, $saved );

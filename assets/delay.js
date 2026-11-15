@@ -22,7 +22,12 @@
 		window.addEventListener(events[i], start, opts);
 	}
 	if (timeout > 0) {
-		setTimeout(start, timeout);
+		// Count from the end of page load, so delayed scripts never compete with it.
+		if (document.readyState === 'complete') {
+			setTimeout(start, timeout);
+		} else {
+			window.addEventListener('load', function () { setTimeout(start, timeout); }, opts);
+		}
 	}
 
 	function call(listener, target, evt) {

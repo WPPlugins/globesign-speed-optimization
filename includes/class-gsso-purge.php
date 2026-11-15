@@ -31,9 +31,15 @@ class GSSO_Purge {
 			'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'update_option_permalink_structure',
 			'update_option_blogname', 'update_option_blogdescription', 'update_option_page_on_front', 'update_option_show_on_front',
 			'update_option_posts_per_page', 'update_option_theme_mods_' . get_option( 'stylesheet' ),
-			'elementor/core/files/clear_cache', 'et_core_page_resource_auto_clear', 'avada_clear_dynamic_css_cache' ) as $hook ) {
+			'elementor/core/files/clear_cache', 'et_core_page_resource_auto_clear', 'avada_clear_dynamic_css_cache',
+			'update_option_elementor_pro_theme_builder_conditions', 'update_option_elementor_active_kit' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'purge_all_deferred' ) );
 		}
+
+		// Templates and code that appear on every page (headers, footers, popups,
+		// site settings, custom code). Their post types are not public, so the
+		// per-URL purge above never sees them.
+		add_action( 'elementor/document/after_save', array( __CLASS__, 'on_elementor_document' ) );
 
 		// WooCommerce stock / product changes.
 		add_action( 'woocommerce_product_set_stock', array( __CLASS__, 'on_product' ) );
@@ -45,19 +51,75 @@ class GSSO_Purge {
 
 	/* ---------- Hook handlers ---------- */
 
+	/** Post types whose content can appear on any page of the site. */
+	public static function sitewide_types() {
+		return (array) apply_filters(
+			'gsso_sitewide_post_types',
+			array(
+				'elementor_snippet',  // Elementor Pro Custom Code.
+				'elementor_library',  // Elementor templates: header, footer, popup, site settings, loops.
+				'elementor_font',     // Elementor Pro custom fonts.
+				'elementor_icons',    // Elementor Pro custom icons.
+				'wp_template',        // Block theme templates.
+				'wp_template_part',   // Block theme header/footer parts.
+				'wp_block',           // Synced patterns.
+				'wp_navigation',      // Block navigation menus.
+				'wp_font_family',     // Font library.
+				'et_template',        // Divi Theme Builder templates.
+				'et_header_layout',
+				'et_footer_layout',
+				'et_body_layout',
+				'bricks_template',    // Bricks templates.
+				'ct_template',        // Oxygen templates.
+				'fl-theme-layout',    // Beaver Themer layouts.
+			)
+		);
+	}
+
+	private static function is_sitewide( $post ) {
+		return $post && in_array( $post->post_type, self::sitewide_types(), true );
+	}
+
 	public static function on_post_status( $new, $old, $post ) {
+		if ( self::is_sitewide( $post ) ) {
+			// Publishing, unpublishing, scheduling or trashing a template/snippet.
+			if ( $new !== $old && ( 'publish' === $new || 'publish' === $old ) ) {
+				self::purge_all_deferred();
+			}
+			return;
+		}
 		if ( 'publish' === $new || 'publish' === $old ) {
 			self::queue_post( $post->ID );
 		}
+	}
+
+	/** Saved in the Elementor editor (also covers Site Settings and theme templates). */
+	public static function on_elementor_document( $document ) {
+		if ( ! is_object( $document ) || ! method_exists( $document, 'get_main_id' ) ) {
+			return;
+		}
+		$post = get_post( $document->get_main_id() );
+		if ( ! $post || 'publish' !== $post->post_status ) {
+			return; // Drafts and autosaves don't change what visitors see.
+		}
+		if ( self::is_sitewide( $post ) ) {
+			self::purge_all_deferred();
+		}
+		// Regular pages are handled by save_post.
 	}
 
 	public static function on_save_post( $post_id, $post ) {
 		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 			return;
 		}
-		if ( 'publish' === $post->post_status ) {
-			self::queue_post( $post_id );
+		if ( 'publish' !== $post->post_status ) {
+			return;
 		}
+		if ( self::is_sitewide( $post ) ) {
+			self::purge_all_deferred(); // Editing a published template/snippet.
+			return;
+		}
+		self::queue_post( $post_id );
 	}
 
 	public static function on_comment( $comment_id, $approved ) {
@@ -106,6 +168,13 @@ class GSSO_Purge {
 	 */
 	public static function queue_post( $post_id, $related = true ) {
 		$post = get_post( $post_id );
+		if ( self::is_sitewide( $post ) ) {
+			// Trashed/deleted template or snippet (deleted_post, wp_trash_post).
+			if ( 'publish' === $post->post_status || 'trash' === $post->post_status ) {
+				self::purge_all_deferred();
+			}
+			return;
+		}
 		if ( ! $post || in_array( $post->post_type, array( 'revision', 'nav_menu_item', 'customize_changeset', 'oembed_cache', 'wp_global_styles' ), true ) ) {
 			if ( $post && 'wp_global_styles' === $post->post_type ) {
 				self::purge_all_deferred();
