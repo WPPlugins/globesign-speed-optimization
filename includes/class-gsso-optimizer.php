@@ -111,7 +111,7 @@ class GSSO_Optimizer {
 			if ( GSSO_Settings::get( 'minify_css' ) ) {
 				$steps['minify_css'] = array( $this, 'minify_css' );
 			}
-			if ( GSSO_Settings::get( 'minify_js' ) || GSSO_Settings::get( 'delay_js' ) || GSSO_Settings::get( 'defer_js' ) ) {
+			if ( GSSO_Settings::get( 'delay_js' ) || GSSO_Settings::get( 'defer_js' ) ) {
 				$steps['scripts'] = array( $this, 'scripts' );
 			}
 			if ( GSSO_Settings::get( 'minify_html' ) ) {
@@ -535,7 +535,7 @@ class GSSO_Optimizer {
 	}
 
 	/**
-	 * Script handling: minify, delay and defer.
+	 * Script handling: delay and defer. Script files are never rewritten or copied.
 	 *
 	 * Defer keeps execution order intact: external scripts get `defer`, and
 	 * inline scripts are turned into deferred data: URI scripts so they still
@@ -663,14 +663,12 @@ class GSSO_Optimizer {
 	public function scripts( $html ) {
 		$html = $this->protect( $html, '#<!--\[if.*?<!\[endif\]-->|<noscript\b.*?</noscript>|<template\b.*?</template>#is' );
 
-		$minify      = (bool) GSSO_Settings::get( 'minify_js' );
 		$defer       = (bool) GSSO_Settings::get( 'defer_js' );
 		$delay       = (bool) GSSO_Settings::get( 'delay_js' );
 		$delay_all   = 'all' === GSSO_Settings::get( 'delay_js_mode' );
 		$delay_list  = GSSO_Settings::lines( 'delay_js_list' );
 		$delay_skip  = GSSO_Settings::lines( 'delay_js_exclude' );
 		$defer_skip  = GSSO_Settings::lines( 'defer_js_exclude' );
-		$minify_skip = GSSO_Settings::lines( 'minify_js_exclude' );
 
 		if ( ! preg_match_all( '#<script\b([^>]*)>(.*?)</script>#is', $html, $found, PREG_OFFSET_CAPTURE | PREG_SET_ORDER ) ) {
 			return $html;
@@ -699,21 +697,7 @@ class GSSO_Optimizer {
 			);
 		}
 
-		// Pass 1: minify.
-		if ( $minify ) {
-			foreach ( $scripts as $i => $s ) {
-				if ( ! $s['is_js'] || $s['no_opt'] || ! $s['src'] || self::matches_any( $s['src'], $minify_skip ) || self::has_attr( $s['open'], 'integrity' ) ) {
-					continue;
-				}
-				$new = GSSO_Minifier::minified_url( $s['src'], 'js' );
-				if ( $new ) {
-					$scripts[ $i ]['open'] = self::set_attr( $s['open'], 'src', $new );
-					$scripts[ $i ]['src']  = $new;
-				}
-			}
-		}
-
-		// Pass 2: delay.
+		// Pass 1: delay.
 		// "Listed" mode only targets self-contained third-party trackers.
 		// "All" mode walks bottom-up: a script that must keep running normally
 		// may depend on anything above it, so nothing above it is delayed.

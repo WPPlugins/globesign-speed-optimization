@@ -49,8 +49,6 @@ class GSSO_Settings {
 			'font_display_swap'     => 1,
 
 			// JS.
-			'minify_js'             => 0,
-			'minify_js_exclude'     => '',
 			'defer_js'              => 0,
 			'defer_js_exclude'      => "jquery.min.js\njquery.js\njquery-migrate",
 			'delay_js'              => 0,

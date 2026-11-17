@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.3
+Stable tag: 1.5.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ Safe optimizations are switched on the moment you activate it. Everything that c
 * **Smart purging** when posts, comments, menus, widgets or the theme change
 * **Background preloading** so visitors never hit an empty cache
 * **Browser caching and GZIP** (.htaccess on Apache and LiteSpeed)
-* **Minify HTML, CSS and JavaScript**. Your original files are never modified.
+* **Minify HTML and CSS**. Your original files are never modified, and the plugin never writes JavaScript files.
 * **Asset Manager**: scan any page and stop plugin CSS/JS from loading where it isn't used (for example, a form plugin's files everywhere except the contact page)
 * **Combine CSS** (opt-in): merges stylesheets that already load back to back, keeping the exact cascade order
 * **Defer JavaScript**, keeping execution order (inline scripts included)
@@ -127,6 +127,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.4 =
+* Change: the plugin no longer creates minified copies of JavaScript files. Scripts always load from their original location; Defer and Delay JavaScript work as before. Minified copies made by earlier versions are removed on update, and the page cache is cleared so no page still points at them. Minified CSS is unchanged.
+
 = 1.5.3 =
 * Fix: on StylemixThemes themes (Consulting and others), "Spacing" blocks were 0px tall until the page finished loading and then opened up, pushing everything down (a large layout shift on the Consulting hero). Their sizing now runs immediately, so the page doesn't jump. Resizing still adjusts them as before.
 
@@ -190,6 +193,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.4 =
+JavaScript files are no longer copied or minified; earlier copies are removed and the page cache is rebuilt. Defer and Delay JavaScript are unchanged.
 
 = 1.5.3 =
 Stops the page jumping on StylemixThemes themes (Consulting and others) caused by spacing blocks opening after load.

@@ -404,7 +404,7 @@ class GSSO_Admin {
 			case 'clear_assets':
 				GSSO_Minifier::clear_failures();
 				GSSO_Purge::purge_assets();
-				$add( array( 'Minified CSS/JS files and page cache cleared.' ) );
+				$add( array( 'Minified CSS files and page cache cleared.' ) );
 				break;
 
 			case 'preload':
@@ -757,7 +757,7 @@ class GSSO_Admin {
 				<div class="gsso-actions">
 					<?php self::action_button( 'clear_cache', 'Clear page cache', 'dashboard', 'gsso-btn gsso-btn-primary', '', true ); ?>
 					<?php self::action_button( 'preload', 'Preload cache now', 'dashboard', 'gsso-btn gsso-btn-outline', '', true ); ?>
-					<?php self::action_button( 'clear_assets', 'Clear minified CSS/JS', 'dashboard', 'gsso-btn gsso-btn-outline', '', true ); ?>
+					<?php self::action_button( 'clear_assets', 'Clear minified CSS', 'dashboard', 'gsso-btn gsso-btn-outline', '', true ); ?>
 					<a class="gsso-btn gsso-btn-ghost" href="<?php echo esc_url( add_query_arg( 'gsso_test', '1', home_url( '/' ) ) ); ?>" target="_blank" rel="noopener">Preview optimized homepage ↗</a>
 				</div>
 			</div>
@@ -848,9 +848,6 @@ class GSSO_Admin {
 			<div class="gsso-box">
 				<h2>JavaScript</h2>
 				<?php
-				self::toggle( 'minify_js', 'Minify JavaScript files', 'Creates minified copies of local scripts. Already-minified files (<code>.min.js</code>) are skipped.', 'test' );
-				self::textarea( 'minify_js_exclude', 'Exclude from JS minification', 'One filename or keyword per line.', 2 );
-
 				self::toggle( 'defer_js', 'Defer JavaScript', 'Lets the page render before scripts run (fixes "Eliminate render-blocking resources"). Execution order is preserved, including inline scripts. Any excluded script automatically keeps the scripts it may depend on loading normally.', 'test' );
 				self::textarea( 'defer_js_exclude', 'Never defer', 'One filename or keyword per line. jQuery is excluded by default for maximum compatibility; remove it only after testing.', 3 );
 

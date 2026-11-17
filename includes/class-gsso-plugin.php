@@ -192,10 +192,25 @@ class GSSO_Plugin {
 	 */
 	public static function migrate_legacy() {
 		GSSO_Settings::migrate();
+		self::remove_legacy_scripts();
 		// 1.0-1.2 kept wp-config.php/.htaccess backups and a PHP config here. Remove them.
 		GSSO_Filesystem::rrmdir( GSSO_LEGACY_CONFIG_DIR );
 		delete_transient( 'gsso_packages_feed' );
 		wp_clear_scheduled_hook( 'gsso_refresh_packages' );
+	}
+
+	/**
+	 * Versions before 1.5.4 could write minified copies of scripts to
+	 * wp-content/cache/gsso/assets/js. The plugin no longer writes JavaScript
+	 * files, so remove that folder and the cached pages that point at it.
+	 */
+	public static function remove_legacy_scripts() {
+		$dir = GSSO_CACHE_DIR . '/assets/js';
+		if ( ! is_dir( $dir ) ) {
+			return;
+		}
+		GSSO_Purge::purge_all();
+		GSSO_Filesystem::rrmdir( $dir );
 	}
 
 	public static function deactivate() {
@@ -218,6 +233,7 @@ class GSSO_Plugin {
 	public static function upgrade() {
 		update_option( 'gsso_version', GSSO_VERSION );
 		self::migrate_legacy();
+		self::remove_legacy_scripts();
 		self::apply_settings();
 	}
 
@@ -265,11 +281,9 @@ class GSSO_Plugin {
 			return; // Pages never expire, so their assets must not either.
 		}
 		$max_age = max( 30 * DAY_IN_SECONDS, $lifespan * 3 );
-		foreach ( array( 'css', 'js' ) as $type ) {
-			foreach ( (array) glob( GSSO_CACHE_DIR . '/assets/' . $type . '/*.' . $type ) as $file ) {
-				if ( $file && ( time() - (int) @filemtime( $file ) ) > $max_age ) {
-					wp_delete_file( $file );
-				}
+		foreach ( (array) glob( GSSO_CACHE_DIR . '/assets/css/*.css' ) as $file ) {
+			if ( $file && ( time() - (int) @filemtime( $file ) ) > $max_age ) {
+				wp_delete_file( $file );
 			}
 		}
 	}
