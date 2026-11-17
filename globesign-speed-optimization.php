@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       GlobeSign Speed Optimization
  * Description:       Safe, all-in-one speed optimization: page cache, browser cache, GZIP, minification, JS defer & delay, lazy loading, preloading and database cleanup. Built to never break your site.
- * Version:           1.5.4
+ * Version:           1.5.5
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            GlobeSign
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GSSO_VERSION', '1.5.4' );
+define( 'GSSO_VERSION', '1.5.5' );
 define( 'GSSO_FILE', __FILE__ );
 define( 'GSSO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GSSO_URL', plugin_dir_url( __FILE__ ) );

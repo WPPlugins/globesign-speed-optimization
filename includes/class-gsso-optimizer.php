@@ -493,6 +493,9 @@ class GSSO_Optimizer {
 					$ids[] = $id;
 				}
 			}
+			// Rewrites the finished page HTML: the stylesheets being combined were already enqueued by
+			// WordPress and are replaced in place, so there is nothing to enqueue here.
+			// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet
 			$link = '<link rel="stylesheet" id="gsso-combined-' . esc_attr( substr( md5( $url ), 0, 8 ) ) . '" href="' . esc_url( $url ) . '"' . ( 'all' !== $group['media'] ? ' media="' . esc_attr( $group['media'] ) . '"' : '' ) . ' data-gsso-combined="' . esc_attr( implode( ' ', array_slice( $ids, 0, 40 ) ) ) . '">';
 			foreach ( $group['items'] as $i => $item ) {
 				// The combined file takes the place of the first file; the rest are removed.

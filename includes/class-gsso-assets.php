@@ -152,7 +152,8 @@ class GSSO_Assets {
 			return;
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true );
+			// DONOTCACHEPAGE is the shared constant every page-cache plugin and host cache reads; it can't be prefixed.
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
 		}
 		if ( ! headers_sent() ) {
 			nocache_headers();

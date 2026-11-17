@@ -48,7 +48,6 @@ class GSSO_Preload {
 				'order'            => 'DESC',
 				'fields'           => 'ids',
 				'has_password'     => false,
-				'suppress_filters' => true,
 				'no_found_rows'    => true,
 			)
 		);

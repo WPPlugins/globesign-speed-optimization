@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.5 =
+* Code quality: clean Plugin Check results. Cache preloading no longer sets suppress_filters explicitly (the default is unchanged), and the remaining notices are documented.
+
 = 1.5.4 =
 * Change: the plugin no longer creates minified copies of JavaScript files. Scripts always load from their original location; Defer and Delay JavaScript work as before. Minified copies made by earlier versions are removed on update, and the page cache is cleared so no page still points at them. Minified CSS is unchanged.
 
@@ -193,6 +196,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.5 =
+Code-quality update with clean Plugin Check results. No change in behaviour.
 
 = 1.5.4 =
 JavaScript files are no longer copied or minified; earlier copies are removed and the page cache is rebuilt. Defer and Delay JavaScript are unchanged.
