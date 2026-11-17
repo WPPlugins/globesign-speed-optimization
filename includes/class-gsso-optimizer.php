@@ -85,6 +85,10 @@ class GSSO_Optimizer {
 
 		$steps = array();
 
+		// Theme compatibility fixes that stop the page jumping (always on: they
+		// only change code that would otherwise run a moment later).
+		$steps['theme_fixes'] = array( $this, 'theme_fixes' );
+
 		if ( GSSO_Settings::get( 'google_fonts_swap' ) ) {
 			$steps['fonts_swap'] = array( $this, 'google_fonts_swap' );
 		}
@@ -539,6 +543,40 @@ class GSSO_Optimizer {
 	 * synchronous (excluded, document.write, etc.) also keeps every script
 	 * above it synchronous, because it may depend on them.
 	 */
+	/**
+	 * StylemixThemes themes (Consulting and others) size their "Spacing" blocks
+	 * with an inline script right after each block, but only on document ready,
+	 * so every spacer is 0px tall at first paint and the page jumps when they
+	 * open (370px on the Consulting hero). jQuery is loaded in <head>, so the
+	 * script can size its block immediately; the ready/resize handlers stay.
+	 * The script is also marked so Defer/Delay leave it in place.
+	 */
+	public function theme_fixes( $html ) {
+		if ( false === strpos( $html, 'stmSpacing' ) ) {
+			return $html;
+		}
+		return preg_replace_callback(
+			'#<script\b([^>]*)>(.*?)</script>#is',
+			function ( $m ) {
+				if ( false !== stripos( $m[1], 'src=' ) || false === strpos( $m[2], 'spacingID' ) ) {
+					return $m[0];
+				}
+				$body = preg_replace(
+					'/\$\(\s*document\s*\)\.ready\(\s*function\s*\(\)\s*\{\s*stmSpacing\(\);\s*\}\s*\);/',
+					'stmSpacing(); $(document).ready(function() { stmSpacing(); });',
+					$m[2],
+					1,
+					$count
+				);
+				if ( ! $count ) {
+					return $m[0];
+				}
+				return '<script data-no-defer="1"' . $m[1] . '>' . $body . '</script>';
+			},
+			$html
+		);
+	}
+
 	/** Turn a script into one that runs on interaction (or after the timeout). */
 	private static function delay_script( array $s ) {
 		$open = self::set_attr( $s['open'], 'type', 'gsso/delay' );

@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.2
+Stable tag: 1.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.3 =
+* Fix: on StylemixThemes themes (Consulting and others), "Spacing" blocks were 0px tall until the page finished loading and then opened up, pushing everything down (a large layout shift on the Consulting hero). Their sizing now runs immediately, so the page doesn't jump. Resizing still adjusts them as before.
+
 = 1.5.2 =
 * Fix: Minify JavaScript could break a file containing an "if" (or "for"/"while") with an empty body, such as  if ( ... ) ;  which made the browser reject the whole file. On the Consulting theme this stopped text from fading in. Minified files now keep that semicolon.
 * Fix: in "Listed" Delay JavaScript mode, scripts that depend on a delayed script are now delayed with it. Before, Contact Form 7's reCAPTCHA code could run before the delayed Google reCAPTCHA and fail with "grecaptcha is not defined", so forms didn't get their reCAPTCHA token.
@@ -187,6 +190,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.3 =
+Stops the page jumping on StylemixThemes themes (Consulting and others) caused by spacing blocks opening after load.
 
 = 1.5.2 =
 Fixes a JavaScript minification bug that could hide animated text on some themes, and reCAPTCHA errors on Contact Form 7 when delaying scripts.
