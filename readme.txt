@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,10 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.2 =
+* Fix: Minify JavaScript could break a file containing an "if" (or "for"/"while") with an empty body, such as  if ( ... ) ;  which made the browser reject the whole file. On the Consulting theme this stopped text from fading in. Minified files now keep that semicolon.
+* Fix: in "Listed" Delay JavaScript mode, scripts that depend on a delayed script are now delayed with it. Before, Contact Form 7's reCAPTCHA code could run before the delayed Google reCAPTCHA and fail with "grecaptcha is not defined", so forms didn't get their reCAPTCHA token.
+
 = 1.5.1 =
 * Fix: saving, publishing or trashing a template or code that appears on every page now clears the page cache. This covers Elementor Custom Code, Theme Builder templates (header, footer, popups), Site Settings and custom fonts, block theme templates and template parts, synced patterns, and Divi, Bricks, Oxygen and Beaver Themer templates. Previously cached pages could keep the old version until the cache was cleared by hand.
 * Change: delayed scripts now also load 10 seconds after the page has finished loading, even without interaction, so analytics counts visitors who never scroll or tap. Existing sites still on the old default (0) are moved to 10 once; set it back to 0 under JavaScript if you prefer.
@@ -183,6 +187,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+Fixes a JavaScript minification bug that could hide animated text on some themes, and reCAPTCHA errors on Contact Form 7 when delaying scripts.
 
 = 1.5.1 =
 Clears the cache when Elementor Custom Code, theme templates or site settings change; delayed analytics now load 10 seconds after page load.

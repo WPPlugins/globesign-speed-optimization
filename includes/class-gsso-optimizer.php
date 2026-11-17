@@ -539,6 +539,89 @@ class GSSO_Optimizer {
 	 * synchronous (excluded, document.write, etc.) also keeps every script
 	 * above it synchronous, because it may depend on them.
 	 */
+	/** Turn a script into one that runs on interaction (or after the timeout). */
+	private static function delay_script( array $s ) {
+		$open = self::set_attr( $s['open'], 'type', 'gsso/delay' );
+		if ( $s['src'] ) {
+			$open = self::set_attr( $open, 'data-gsso-src', $s['src'] );
+			$open = self::remove_attr( $open, 'src' );
+		}
+		$s['open']    = $open;
+		$s['is_js']   = false; // No longer participates in defer.
+		$s['delayed'] = true;
+		return $s;
+	}
+
+	/**
+	 * A script that needs a delayed script must be delayed too, or it runs first
+	 * and fails (for example Contact Form 7's reCAPTCHA code when Google's
+	 * reCAPTCHA is delayed: "grecaptcha is not defined", and the form never gets
+	 * its token). Uses WordPress's own dependency list for enqueued scripts.
+	 */
+	private static function delay_dependents( array $scripts ) {
+		if ( ! function_exists( 'wp_scripts' ) ) {
+			return $scripts;
+		}
+		$registered = wp_scripts()->registered;
+
+		// Script handles on this page, from WordPress's id="{handle}-js" pattern.
+		$main   = array(); // handle => index of the script tag.
+		$inline = array(); // handle => indexes of its -js-before / -js-after code.
+		foreach ( $scripts as $i => $s ) {
+			$id = (string) self::get_attr( $s['open'], 'id' );
+			if ( preg_match( '/^(.+)-js$/', $id, $m ) ) {
+				$main[ $m[1] ] = $i;
+			} elseif ( preg_match( '/^(.+)-js-(before|after)$/', $id, $m ) ) {
+				$inline[ $m[1] ][] = $i;
+			}
+		}
+
+		$delayed = array();
+		foreach ( $main as $handle => $i ) {
+			if ( ! empty( $scripts[ $i ]['delayed'] ) ) {
+				$delayed[ $handle ] = true;
+			}
+		}
+		if ( ! $delayed ) {
+			return $scripts;
+		}
+
+		$needs_delayed = function ( $handle, array $seen = array() ) use ( &$needs_delayed, $registered, &$delayed ) {
+			if ( isset( $seen[ $handle ] ) || empty( $registered[ $handle ] ) ) {
+				return false;
+			}
+			$seen[ $handle ] = true;
+			foreach ( (array) $registered[ $handle ]->deps as $dep ) {
+				if ( isset( $delayed[ $dep ] ) || $needs_delayed( $dep, $seen ) ) {
+					return true;
+				}
+			}
+			return false;
+		};
+
+		do {
+			$added = false;
+			foreach ( $main as $handle => $i ) {
+				$s = $scripts[ $i ];
+				if ( isset( $delayed[ $handle ] ) || ! $s['is_js'] || $s['no_opt'] || $s['module'] ) {
+					continue;
+				}
+				if ( $needs_delayed( $handle ) ) {
+					$scripts[ $i ]      = self::delay_script( $s );
+					$delayed[ $handle ] = true;
+					$added              = true;
+					foreach ( isset( $inline[ $handle ] ) ? $inline[ $handle ] : array() as $j ) {
+						if ( $scripts[ $j ]['is_js'] && trim( (string) $scripts[ $j ]['body'] ) !== '' ) {
+							$scripts[ $j ] = self::delay_script( $scripts[ $j ] );
+						}
+					}
+				}
+			}
+		} while ( $added );
+
+		return $scripts;
+	}
+
 	public function scripts( $html ) {
 		$html = $this->protect( $html, '#<!--\[if.*?<!\[endif\]-->|<noscript\b.*?</noscript>|<template\b.*?</template>#is' );
 
@@ -620,14 +703,11 @@ class GSSO_Optimizer {
 					continue;
 				}
 
-				$open = self::set_attr( $s['open'], 'type', 'gsso/delay' );
-				if ( $s['src'] ) {
-					$open = self::set_attr( $open, 'data-gsso-src', $s['src'] );
-					$open = self::remove_attr( $open, 'src' );
-				}
-				$scripts[ $i ]['open']    = $open;
-				$scripts[ $i ]['is_js']   = false; // No longer participates in defer.
-				$scripts[ $i ]['delayed'] = true;
+				$scripts[ $i ] = self::delay_script( $scripts[ $i ] );
+			}
+
+			if ( ! $delay_all ) {
+				$scripts = self::delay_dependents( $scripts );
 			}
 		}
 

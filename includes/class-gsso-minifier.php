@@ -309,6 +309,10 @@ class GSSO_Minifier {
 			return '';
 		}
 
+		if ( 'js' === $type ) {
+			$out = self::js_restore_empty_bodies( $out );
+		}
+
 		if ( 'css' === $type && GSSO_Settings::get( 'font_display_swap' ) ) {
 			$out = self::font_display_swap( $out );
 		}
@@ -346,5 +350,176 @@ class GSSO_Minifier {
 
 	public static function clear_failures() {
 		delete_option( self::FAIL_OPTION );
+	}
+
+	/* ---------- JavaScript safety pass ---------- */
+
+	/**
+	 * The minifier drops the ";" in front of "}". When that ";" was the empty
+	 * body of an if/for/while, as in  if ( x.on( 'click', function () { ... } ) ) ;
+	 * the result "if(...)}" is a syntax error and the browser rejects the whole
+	 * file. This pass finds every if/for/while condition and puts the ";" back
+	 * when no statement follows it. Strings, template literals, comments and
+	 * regular expressions are skipped so their contents are never touched.
+	 */
+	public static function js_restore_empty_bodies( $js ) {
+		$len    = strlen( $js );
+		$out    = '';
+		$i      = 0;
+		$prev   = ''; // Last significant character emitted (for regex detection).
+		$word   = ''; // Last identifier/keyword emitted.
+		while ( $i < $len ) {
+			$c = $js[ $i ];
+
+			$skip = self::js_skip_literal( $js, $i, $len, $prev, $word );
+			if ( $skip > $i ) {
+				$out .= substr( $js, $i, $skip - $i );
+				$prev = $js[ $skip - 1 ];
+				$word = '';
+				$i    = $skip;
+				continue;
+			}
+
+			// Keyword if / for / while that starts a condition.
+			if ( ( 'i' === $c || 'f' === $c || 'w' === $c ) && ! self::js_is_ident_char( $i > 0 ? $js[ $i - 1 ] : '' ) && ( $i === 0 || '.' !== $js[ $i - 1 ] ) ) {
+				foreach ( array( 'if', 'for', 'while' ) as $kw ) {
+					$kl = strlen( $kw );
+					if ( substr( $js, $i, $kl ) !== $kw || self::js_is_ident_char( $i + $kl < $len ? $js[ $i + $kl ] : '' ) ) {
+						continue;
+					}
+					$j = $i + $kl;
+					while ( $j < $len && ctype_space( $js[ $j ] ) ) {
+						$j++;
+					}
+					if ( $j >= $len || '(' !== $js[ $j ] ) {
+						break;
+					}
+					$close = self::js_match_paren( $js, $j, $len );
+					if ( $close < 0 ) {
+						break; // Unbalanced: leave the code exactly as it is.
+					}
+					$k = $close + 1;
+					while ( $k < $len && ctype_space( $js[ $k ] ) ) {
+						$k++;
+					}
+					// A condition must be followed by a statement. "}" , ")" or the
+					// end of the code means its empty ";" body was stripped.
+					$out .= substr( $js, $i, $close + 1 - $i );
+					if ( $k >= $len || '}' === $js[ $k ] || ')' === $js[ $k ] ) {
+						$out .= ';';
+					}
+					$prev = ')';
+					$word = '';
+					$i    = $close + 1;
+					continue 2;
+				}
+			}
+
+			$out .= $c;
+			if ( ! ctype_space( $c ) ) {
+				if ( self::js_is_ident_char( $c ) ) {
+					$word = ( self::js_is_ident_char( $prev ) ? $word : '' ) . $c;
+				} else {
+					$word = '';
+				}
+				$prev = $c;
+			}
+			$i++;
+		}
+		return $out;
+	}
+
+	private static function js_is_ident_char( $c ) {
+		return '' !== $c && ( ctype_alnum( $c ) || '_' === $c || '$' === $c || ord( $c ) > 127 );
+	}
+
+	/**
+	 * If a string, template literal, comment or regular expression starts at $i,
+	 * return the index just after it; otherwise return $i.
+	 */
+	private static function js_skip_literal( $js, $i, $len, $prev, $word ) {
+		$c = $js[ $i ];
+		if ( '"' === $c || "'" === $c || '`' === $c ) {
+			for ( $j = $i + 1; $j < $len; $j++ ) {
+				if ( '\\' === $js[ $j ] ) {
+					$j++;
+					continue;
+				}
+				if ( $js[ $j ] === $c ) {
+					return $j + 1;
+				}
+			}
+			return $len;
+		}
+		if ( '/' === $c && $i + 1 < $len ) {
+			$n = $js[ $i + 1 ];
+			if ( '*' === $n ) {
+				$end = strpos( $js, '*/', $i + 2 );
+				return false === $end ? $len : $end + 2;
+			}
+			if ( '/' === $n ) {
+				$end = strpos( $js, "\n", $i + 2 );
+				return false === $end ? $len : $end;
+			}
+			// Regular expression literal (rather than division)?
+			$regex_prev = '' === $prev || false !== strpos( '(,=:[!&|?{};+-*%<>~^', $prev );
+			$regex_word = in_array( $word, array( 'return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'void', 'delete', 'throw', 'new' ), true );
+			if ( $regex_prev || $regex_word ) {
+				$class = false;
+				for ( $j = $i + 1; $j < $len; $j++ ) {
+					$d = $js[ $j ];
+					if ( '\\' === $d ) {
+						$j++;
+						continue;
+					}
+					if ( "\n" === $d ) {
+						return $i; // Not a regex after all.
+					}
+					if ( '[' === $d ) {
+						$class = true;
+					} elseif ( ']' === $d ) {
+						$class = false;
+					} elseif ( '/' === $d && ! $class ) {
+						$j++;
+						while ( $j < $len && ctype_alpha( $js[ $j ] ) ) {
+							$j++; // Flags.
+						}
+						return $j;
+					}
+				}
+			}
+		}
+		return $i;
+	}
+
+	/** Index of the ")" matching the "(" at $open, or -1. */
+	private static function js_match_paren( $js, $open, $len ) {
+		$depth = 0;
+		$prev  = '';
+		$word  = '';
+		for ( $i = $open; $i < $len; ) {
+			$skip = self::js_skip_literal( $js, $i, $len, $prev, $word );
+			if ( $skip > $i ) {
+				$prev = $js[ $skip - 1 ];
+				$word = '';
+				$i    = $skip;
+				continue;
+			}
+			$c = $js[ $i ];
+			if ( '(' === $c ) {
+				$depth++;
+			} elseif ( ')' === $c ) {
+				$depth--;
+				if ( 0 === $depth ) {
+					return $i;
+				}
+			}
+			if ( ! ctype_space( $c ) ) {
+				$word = self::js_is_ident_char( $c ) ? ( self::js_is_ident_char( $prev ) ? $word : '' ) . $c : '';
+				$prev = $c;
+			}
+			$i++;
+		}
+		return -1;
 	}
 }
