@@ -41,7 +41,7 @@ class GSSO_Minifier {
 					require_once $base . $file;
 				}
 			}
-			self::$loaded = class_exists( 'MatthiasMullie\\Minify\\CSS' ) && class_exists( 'MatthiasMullie\\Minify\\JS' );
+			self::$loaded = class_exists( 'MatthiasMullie\\Minify\\CSS' );
 		} catch ( \Throwable $e ) {
 			GSSO_Logger::error( 'Minify library could not load: ' . $e->getMessage() );
 			self::$loaded = false;

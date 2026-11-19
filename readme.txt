@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.5
+Stable tag: 1.5.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.6 =
+* Fix: in 1.5.4 and 1.5.5, "Minify CSS" and "Combine CSS" stopped working (pages kept their original stylesheets). They work again; minified files are rebuilt automatically after updating.
+
 = 1.5.5 =
 * Code quality: clean Plugin Check results. Cache preloading no longer sets suppress_filters explicitly (the default is unchanged), and the remaining notices are documented.
 
@@ -196,6 +199,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.6 =
+Restores Minify CSS and Combine CSS, which stopped working in 1.5.4 and 1.5.5. Recommended for everyone.
 
 = 1.5.5 =
 Code-quality update with clean Plugin Check results. No change in behaviour.

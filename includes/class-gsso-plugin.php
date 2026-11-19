@@ -231,10 +231,16 @@ class GSSO_Plugin {
 	}
 
 	public static function upgrade() {
+		$previous = (string) get_option( 'gsso_version' );
 		update_option( 'gsso_version', GSSO_VERSION );
 		self::migrate_legacy();
 		self::remove_legacy_scripts();
 		self::apply_settings();
+		// 1.5.4 and 1.5.5 could not minify or combine CSS; rebuild pages cached by them.
+		if ( in_array( $previous, array( '1.5.4', '1.5.5' ), true ) ) {
+			delete_option( GSSO_Minifier::FAIL_OPTION );
+			GSSO_Purge::purge_all();
+		}
 	}
 
 	/**
