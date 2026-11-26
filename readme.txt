@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.6
+Stable tag: 1.5.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.7 =
+* Fix: WPBakery rows set to "Stretch row" stayed boxed on pages whose theme template doesn't load WPBakery's front-end script (for example StarKid's Home Page template). Full-width content inside them, such as a Slider Revolution slider, was cut off at the sides. The script is now loaded on those pages. Pages where WPBakery already loads it are unchanged.
+
 = 1.5.6 =
 * Fix: in 1.5.4 and 1.5.5, "Minify CSS" and "Combine CSS" stopped working (pages kept their original stylesheets). They work again; minified files are rebuilt automatically after updating.
 
@@ -199,6 +202,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.7 =
+Fixes boxed, cut-off full-width WPBakery rows and sliders on themes whose page templates skip WPBakery's script.
 
 = 1.5.6 =
 Restores Minify CSS and Combine CSS, which stopped working in 1.5.4 and 1.5.5. Recommended for everyone.
