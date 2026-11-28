@@ -75,7 +75,7 @@ class GSSO_Admin {
 			return $text;
 		}
 		$brand = GSSO_Brand::get();
-		return 'Thanks for speeding up with <a href="' . esc_url( GSSO_Brand::link( $brand['site_url'], 'footer' ) ) . '" target="_blank" rel="noopener">' . esc_html( $brand['company'] ) . '</a>.';
+		return 'Thanks for speeding up with <a href="' . esc_url( GSSO_Brand::link( $brand['site_url'], 'footer' ) ) . '" target="_blank" rel="noopener">' . esc_html( $brand['company'] ) . '</a>.' . GSSO_Review::footer_link();
 	}
 
 	public static function assets( $hook ) {

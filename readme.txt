@@ -4,7 +4,7 @@ Tags: cache, performance, speed, minify, lazy load
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.7
+Stable tag: 1.5.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,10 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 
 == Changelog ==
 
+= 1.5.8 =
+* New: after two weeks of use, a one-time, dismissible message on the plugin's own settings screen asks whether you'd like to leave a review on WordPress.org. "Maybe later" asks once more after 30 days; "Leave a review" or "Don't ask again" stop it for good. It never appears elsewhere in wp-admin.
+* New: a short "rate it" link in the footer of the plugin's settings screens.
+
 = 1.5.7 =
 * Fix: WPBakery rows set to "Stretch row" stayed boxed on pages whose theme template doesn't load WPBakery's front-end script (for example StarKid's Home Page template). Full-width content inside them, such as a Slider Revolution slider, was cut off at the sides. The script is now loaded on those pages. Pages where WPBakery already loads it are unchanged.
 
@@ -202,6 +206,9 @@ GlobeSign Speed Optimization does **not** connect to any external service and do
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.8 =
+Adds an optional, one-time review request on the plugin's settings screen. No other changes.
 
 = 1.5.7 =
 Fixes boxed, cut-off full-width WPBakery rows and sliders on themes whose page templates skip WPBakery's script.
